@@ -88,7 +88,7 @@ enum TimeTheme {
         return hour >= 6 && hour < 18
     }
 
-    static func preferredThemeId() -> String { isMorning() ? "morning" : "evening" }
+    static func preferredThemeId() -> String { isMorning() ? "morning" : "obsidian" }
 }
 
 // MARK: - Shared preferences

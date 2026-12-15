@@ -76,6 +76,6 @@ enum TimeTheme {
     }
 
     static func preferredThemeId() -> String {
-        isMorning() ? "morning" : "evening"
+        isMorning() ? "morning" : "obsidian"
     }
 }

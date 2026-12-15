@@ -9,6 +9,10 @@ struct NaqraPalette {
     var text: UIColor
     var accent: UIColor
     var blurDark: Bool
+    // Obsidian glass extras; nil for every other theme (unchanged rendering).
+    var keyGradientTop: UIColor? = nil
+    var backgroundGradientEnd: UIColor? = nil
+    var border: UIColor? = nil
 
     static var order: [String] { SharedThemeCatalog.order }
     static var titles: [String: String] { SharedThemeCatalog.titles }
@@ -19,9 +23,9 @@ struct NaqraPalette {
         // DEBUG: confirm App Group / suite delivery of naqra.themeId (remove after phone verify).
         print("[NaqraTheme] naqra.themeId raw=\(raw) normalized=\(id) legacy=\(isLegacyTheme(id))")
         if id == "custom" { return solid(customPalette()) }
-        if id == "auto" { return solid(preset(TimeTheme.preferredThemeId())) }
+        if id == "auto" { let t = TimeTheme.preferredThemeId(); return t == "obsidian" ? preset(t) : solid(preset(t)) }
         // Legacy m1…m20 / e1…e3: exact key RGB and old delta; never pass through solid().
-        if isLegacyTheme(id) { return preset(id) }
+        if isLegacyTheme(id) || id == "obsidian" { return preset(id) }
         return solid(preset(id))
     }
 

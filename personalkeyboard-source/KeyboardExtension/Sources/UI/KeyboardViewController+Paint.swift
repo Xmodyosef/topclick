@@ -32,19 +32,49 @@ extension KeyboardViewController {
             bg = palette.key
             fg = palette.text
         }
+        let glass = palette.keyGradientTop != nil
         b.backgroundColor = bg
-        b.setTitleColor(fg, for: .normal)
-        b.tintColor = fg
-        b.layer.cornerRadius = 8
+        b.setTitleColor(glass && isAction ? palette.accent : fg, for: .normal)
+        b.tintColor = glass && isAction ? palette.accent : fg
+        b.layer.cornerRadius = glass ? 10 : 8
         b.layer.cornerCurve = .continuous
         b.layer.borderWidth = isAction ? 1.0 : (palette.blurDark ? 0.5 : 0.8)
         b.layer.borderColor = (isAction
             ? UIColor.white.withAlphaComponent(0.28)
             : (palette.blurDark ? UIColor.white.withAlphaComponent(0.16) : UIColor.black.withAlphaComponent(0.12))
         ).cgColor
-        b.layer.shadowOpacity = 0
-        b.clipsToBounds = true
-        b.isOpaque = true
+        if glass {
+            // Obsidian: one reused gradient layer per key + soft shadow with explicit path.
+            let grad: CAGradientLayer
+            if let existing = b.layer.sublayers?.first(where: { $0.name == "naqra.glass" }) as? CAGradientLayer {
+                grad = existing
+            } else {
+                grad = CAGradientLayer()
+                grad.name = "naqra.glass"
+                b.layer.insertSublayer(grad, at: 0)
+            }
+            let top = chrome == .letter ? palette.keyGradientTop! : mix(palette.keyGradientTop!, palette.background, t: 0.35)
+            grad.colors = [top.cgColor, bg.cgColor]
+            grad.startPoint = CGPoint(x: 0.5, y: 0)
+            grad.endPoint = CGPoint(x: 0.5, y: 1)
+            grad.cornerRadius = 10
+            grad.cornerCurve = .continuous
+            grad.frame = b.bounds
+            b.layer.borderColor = (palette.border ?? UIColor.white.withAlphaComponent(0.14)).cgColor
+            b.layer.borderWidth = 0.5
+            b.layer.shadowColor = UIColor.black.cgColor
+            b.layer.shadowOpacity = 0.45
+            b.layer.shadowOffset = CGSize(width: 0, height: 2)
+            b.layer.shadowRadius = 4
+            b.layer.shadowPath = UIBezierPath(roundedRect: b.bounds, cornerRadius: 10).cgPath
+            b.clipsToBounds = false
+            b.isOpaque = false
+        } else {
+            b.layer.sublayers?.first(where: { $0.name == "naqra.glass" })?.removeFromSuperlayer()
+            b.layer.shadowOpacity = 0
+            b.clipsToBounds = true
+            b.isOpaque = true
+        }
         b.isAccessibilityElement = true
         b.accessibilityTraits = .button
         if (b.accessibilityLabel == nil || b.accessibilityLabel?.isEmpty == true),
@@ -52,6 +82,17 @@ extension KeyboardViewController {
             b.accessibilityLabel = title
         }
         _ = emphasized
+    }
+
+    /// Keep obsidian gradient/shadow geometry matched to laid-out bounds.
+    func syncGlassLayers(in root: UIView) {
+        if let grad = root.layer.sublayers?.first(where: { $0.name == "naqra.glass" || $0.name == "naqra.bg" }) {
+            grad.frame = root.bounds
+            if root is UIButton {
+                root.layer.shadowPath = UIBezierPath(roundedRect: root.bounds, cornerRadius: 10).cgPath
+            }
+        }
+        for sub in root.subviews { syncGlassLayers(in: sub) }
     }
 
     /// Linear mix of two colors (t = amount of `b`).
