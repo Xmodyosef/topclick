@@ -265,6 +265,7 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         updateHeightForCurrentSize()
+        syncGlassLayers(in: view)
     }
 
 

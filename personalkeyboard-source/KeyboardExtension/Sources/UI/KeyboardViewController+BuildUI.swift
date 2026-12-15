@@ -303,6 +303,22 @@ extension KeyboardViewController {
         view.backgroundColor = palette.background
         blurView.effect = nil
         blurView.backgroundColor = palette.background
+        if let end = palette.backgroundGradientEnd {
+            let grad: CAGradientLayer
+            if let existing = blurView.layer.sublayers?.first(where: { $0.name == "naqra.bg" }) as? CAGradientLayer {
+                grad = existing
+            } else {
+                grad = CAGradientLayer()
+                grad.name = "naqra.bg"
+                blurView.layer.insertSublayer(grad, at: 0)
+            }
+            grad.colors = [palette.background.cgColor, end.cgColor]
+            grad.startPoint = CGPoint(x: 0, y: 0)
+            grad.endPoint = CGPoint(x: 1, y: 1)
+            grad.frame = blurView.bounds
+        } else {
+            blurView.layer.sublayers?.first(where: { $0.name == "naqra.bg" })?.removeFromSuperlayer()
+        }
         heightConstraint?.constant = computedBoardHeight()
 
         let key = surfaceChromeKey()

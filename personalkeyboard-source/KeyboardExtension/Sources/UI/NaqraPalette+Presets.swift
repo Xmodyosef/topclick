@@ -54,6 +54,15 @@ extension NaqraPalette {
             return legacyPalette(r, g, b, dark: dark)
         }
         switch id {
+        case "obsidian": return .init(
+            background: UIColor(red: 0.039, green: 0.051, blue: 0.075, alpha: 1),
+            key: UIColor(red: 0.114, green: 0.141, blue: 0.204, alpha: 1),
+            text: UIColor(red: 0.957, green: 0.945, blue: 0.918, alpha: 1),
+            accent: UIColor(red: 0.839, green: 0.698, blue: 0.369, alpha: 1),
+            blurDark: true,
+            keyGradientTop: UIColor(red: 0.169, green: 0.200, blue: 0.278, alpha: 1),
+            backgroundGradientEnd: UIColor(red: 0.082, green: 0.106, blue: 0.157, alpha: 1),
+            border: UIColor.white.withAlphaComponent(0.14))
         case "dark": return .init(background: .clear, key: UIColor(red: 0.10, green: 0.16, blue: 0.28, alpha: 0.62), text: UIColor(red: 0.93, green: 0.96, blue: 1.0, alpha: 1), accent: UIColor(red: 0.36, green: 0.60, blue: 1.0, alpha: 1), blurDark: true)
         case "light": return .init(background: .clear, key: UIColor(red: 0.90, green: 0.95, blue: 0.99, alpha: 0.82), text: UIColor(red: 0.14, green: 0.27, blue: 0.40, alpha: 1), accent: UIColor(red: 0.28, green: 0.52, blue: 0.86, alpha: 1), blurDark: false)
         case "glass": return .init(background: .clear, key: UIColor(red: 0.86, green: 0.82, blue: 0.96, alpha: 0.38), text: UIColor(red: 0.18, green: 0.16, blue: 0.28, alpha: 1), accent: UIColor(red: 0.62, green: 0.42, blue: 0.88, alpha: 1), blurDark: false)

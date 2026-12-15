@@ -17,6 +17,7 @@ enum SharedThemeCatalog {
         .init(id: "auto", title: "يتبدّل مع الوقت", red: 0.16, green: 0.18, blue: 0.23, dark: true, legacy: false),
         .init(id: "light", title: "لؤلؤي", red: 0.9, green: 0.95, blue: 0.99, dark: false, legacy: false),
         .init(id: "dark", title: "فحمي", red: 0.1, green: 0.16, blue: 0.28, dark: true, legacy: false),
+        .init(id: "obsidian", title: "زجاج ليلي", red: 0.145, green: 0.175, blue: 0.255, dark: true, legacy: false),
         .init(id: "glass", title: "منشور", red: 0.86, green: 0.82, blue: 0.96, dark: false, legacy: false),
         .init(id: "ocean", title: "محيط", red: 0.06, green: 0.22, blue: 0.32, dark: true, legacy: false),
         .init(id: "cobalt", title: "كوبالت", red: 0.1, green: 0.18, blue: 0.42, dark: true, legacy: false),
