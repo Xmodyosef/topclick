@@ -143,7 +143,7 @@ extension KeyboardViewController {
     }
 
     func iconKey(_ name: String, _ a: Selector, chrome: KeyChrome = .control) -> UIButton {
-        let b = UIButton(type: .system)
+        let b = KeyButton(type: .system)
         let symbol = UIImage(systemName: name, withConfiguration: iconConfig)
             ?? UIImage(systemName: fallbackSymbol(name), withConfiguration: iconConfig)
         b.setImage(symbol, for: .normal)

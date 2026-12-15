@@ -221,13 +221,14 @@ extension KeyboardViewController {
     }
 
     func pulseKeyDown(_ button: UIButton) {
-        UIView.animate(withDuration: 0.08, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseOut]) {
-            button.transform = CGAffineTransform(scaleX: 1.10, y: 1.10)
-        }
+        // Press feedback lives in KeyButton.isHighlighted; the preview
+        // bubble is the letter pop. No transform fight between the two.
     }
 
     func pulseKeyUp(_ button: UIButton) {
-        UIView.animate(withDuration: 0.08, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseOut]) {
+        UIView.animate(withDuration: 0.28, delay: 0, usingSpringWithDamping: 0.8,
+                       initialSpringVelocity: 0,
+                       options: [.beginFromCurrentState, .allowUserInteraction]) {
             button.transform = .identity
         }
     }

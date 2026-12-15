@@ -140,6 +140,19 @@ struct SettingsCard<Content: View>: View {
     }
 }
 
+/// Press feedback on touch-down with an interruptible spring
+/// (Apple fluid-interface principles; respects Reduce Motion).
+struct NaqraPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.spring(response: 0.3, dampingFraction: reduceMotion ? 1 : 0.8),
+                       value: configuration.isPressed)
+    }
+}
+
 /// Gold pill badge («جديد» and friends).
 struct NaqraBadge: View {
     let text: String
