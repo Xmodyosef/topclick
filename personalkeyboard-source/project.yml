@@ -96,6 +96,16 @@ targets:
     platform: iOS
     sources:
       - path: Tests/NaqraTests
+      # Hostless tests link nothing from the app bundle, so the pure-logic
+      # sources under test must compile into the test bundle itself.
+      - path: Shared/Models/SharedKeyboardData.swift
+      - path: Shared/Models/KeyboardGlyphMetrics.swift
+      - path: Shared/Models/KeyboardTypography.swift
+      - path: Shared/Models/KeyboardSymbolCatalog.swift
+      - path: Shared/Models/SharedThemeCatalog.swift
+      - path: Shared/Models/ThemeTrace.swift
+      - path: App/Sources/Themes/ThemeModels.swift
+      - path: App/Sources/Themes/PackStores.swift
     dependencies:
       - target: PersonalKeyboard
     settings:
