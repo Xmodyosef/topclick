@@ -14,10 +14,29 @@ enum ThemeIO {
             .appendingPathComponent("naqra-theme-id.txt")
     }
 
+    // In-memory preference cache. Without Full Access the group suite is
+    // unreadable and every read fell back to defaults; with it, each read used
+    // to pay a CFPreferencesAppSynchronize (IPC/disk) — three per key tap for
+    // haptics alone. Reads now hit this cache; refresh() is the only sync
+    // point, called on viewWillAppear and on the Darwin prefs notification.
+    private static let cacheLock = NSLock()
+    private static var stringCache: [String: String?] = [:]
+    private static var boolCache: [String: Bool?] = [:]
+
     static func flushShared() {
         // Validator forbids UserDefaults.synchronize. Preferences sync reloads the
         // group plist; the theme file is the source the keyboard actually trusts.
         CFPreferencesAppSynchronize(group as CFString)
+    }
+
+    /// Sync the shared suite once and drop cached values so the next reads
+    /// see what the app last wrote.
+    static func refresh() {
+        flushShared()
+        cacheLock.lock()
+        stringCache.removeAll()
+        boolCache.removeAll()
+        cacheLock.unlock()
     }
 
     static func write(_ key: String, value: Any) {
@@ -35,6 +54,10 @@ enum ThemeIO {
     /// Prefer App Group. Writes stay on the suite only (CI forbids standard.set in the extension).
     static func set(_ key: String, value: Any) {
         suite.set(value, forKey: key)
+        cacheLock.lock()
+        if let text = value as? String { stringCache[key] = text }
+        if let flag = value as? Bool { boolCache[key] = flag }
+        cacheLock.unlock()
     }
 
     static func writeThemeFile(_ id: String) {
@@ -52,20 +75,43 @@ enum ThemeIO {
 
     /// Sideload fallback: app dual-writes naqra.themeId to standard when the group is dead.
     static func string(_ key: String) -> String? {
-        flushShared()
-        if key == themeKey, let file = themeFileValue() {
-            return file
+        cacheLock.lock()
+        if let cached = stringCache[key] {
+            cacheLock.unlock()
+            return cached
         }
-        return suite.string(forKey: key) ?? UserDefaults.standard.string(forKey: key)
+        cacheLock.unlock()
+        let value: String?
+        if key == themeKey, let file = themeFileValue() {
+            value = file
+        } else {
+            value = suite.string(forKey: key) ?? UserDefaults.standard.string(forKey: key)
+        }
+        cacheLock.lock()
+        stringCache[key] = value
+        cacheLock.unlock()
+        return value
     }
 
     static func bool(_ key: String) -> Bool? {
-        flushShared()
-        if suite.object(forKey: key) != nil { return suite.bool(forKey: key) }
-        if UserDefaults.standard.object(forKey: key) != nil {
-            return UserDefaults.standard.bool(forKey: key)
+        cacheLock.lock()
+        if let cached = boolCache[key] {
+            cacheLock.unlock()
+            return cached
         }
-        return nil
+        cacheLock.unlock()
+        let value: Bool?
+        if suite.object(forKey: key) != nil {
+            value = suite.bool(forKey: key)
+        } else if UserDefaults.standard.object(forKey: key) != nil {
+            value = UserDefaults.standard.bool(forKey: key)
+        } else {
+            value = nil
+        }
+        cacheLock.lock()
+        boolCache[key] = value
+        cacheLock.unlock()
+        return value
     }
 }
 
