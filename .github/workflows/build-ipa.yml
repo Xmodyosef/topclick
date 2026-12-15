@@ -142,6 +142,16 @@ jobs:
             echo "$PLIST NaqraGitSHA=$(/usr/libexec/PlistBuddy -c 'Print :NaqraGitSHA' "$PLIST")"
           done
 
+      # Xcode 26 compilation cache (CAS), persisted across runs.
+      # continue-on-error: cache service blips must never fail the IPA job.
+      - name: Cache Xcode compilation cache (CAS)
+        continue-on-error: true
+        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
+        with:
+          path: .ci-tools/cas
+          key: naqra-cas-xcode26-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            naqra-cas-xcode26-${{ runner.os }}-
       - name: Build App
         run: |
           cd personalkeyboard-source
@@ -151,6 +161,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            COMPILATION_CACHE_CAS_PATH="$GITHUB_WORKSPACE/.ci-tools/cas" \
             build
 
       - name: Ensure keyboard resources are embedded
