@@ -180,6 +180,7 @@ jobs:
           while IFS= read -r -d '' source; do
             test -s "$source"
             name=$(basename "$source")
+            if [ -s "$APPEX/$name" ]; then echo "already embedded by XcodeGen: $name"; else echo "missing after xcodebuild, copying: $name"; fi
             cp "$source" "$APPEX/$name"
             test -s "$APPEX/$name"
             copied=$((copied + 1))
@@ -236,12 +237,10 @@ jobs:
             personalkeyboard-source/PersonalKeyboard-*.ipa.sha256
 
 
-      # Soft gate (option A): IPA is already uploaded above. A simulator hang
-      # must not fail the job. Hostless NaqraTests (option B) should finish
-      # quickly when the runner is healthy; soft-gate remains as safety net.
+      # Hard gate: IPA is already uploaded above, but a failing XCTest suite
+      # must fail the job so broken tests can never pass green.
       - name: Run XCTest regression suite
         id: xctest
-        continue-on-error: true
         timeout-minutes: 8
         run: |
           set -euo pipefail
