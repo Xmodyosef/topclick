@@ -152,7 +152,7 @@ struct ThemesTab: View {
             }
             .shadow(color: .black.opacity(0.5), radius: 20, x: 0, y: 12)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NaqraPressStyle())
         .accessibilityLabel("ثيم زجاج ليلي")
         .accessibilityAddTraits(active ? .isSelected : [])
     }
