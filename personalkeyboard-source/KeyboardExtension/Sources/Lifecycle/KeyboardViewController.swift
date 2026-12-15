@@ -153,6 +153,9 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
         TapSoundEngine.shared.configure(enabled: ThemeIO.bool("sounds") ?? false, choice: ThemeIO.string("soundChoice") ?? "system")
         armHaptics()
         rebuild()
+        // The first build already shows the current theme; without this the
+        // first viewWillAppear rebuilt the whole surface a second time.
+        appliedThemeId = themeSignature
     }
 
     deinit {
@@ -176,7 +179,7 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
 
     /// Read naqra.themeId from group.Mark1 (file first, then the suite) and recolor if it changed.
     func applyThemeFromGroupIfNeeded() {
-        ThemeIO.flushShared()
+        ThemeIO.refresh()
         let sig = themeSignature
         let next = NaqraPalette.current()
         if sig != appliedThemeId || !paletteMatches(next) {
@@ -227,6 +230,7 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
         cancelEmojiTransientInteractions()
         hideKeyPreview()
         hideClipboardPanel()
+        TapSoundEngine.shared.clearCache()
         pendingInserted = false
         discardEmojiIfLeaving()
     }
