@@ -26,7 +26,11 @@ extension KeyboardViewController {
             case .emoji: special = .emoji
             default: special = .symbols
             }
-            bg = palette.color(for: special)
+            // Glass themes: dark key + gold glyph. Accent fill under an accent
+            // glyph made action icons invisible (gold on gold).
+            bg = palette.keyGradientTop != nil
+                ? mix(palette.key, palette.background, t: 0.28)
+                : palette.color(for: special)
             fg = .white
         } else {
             bg = palette.key
@@ -35,7 +39,7 @@ extension KeyboardViewController {
         let glass = palette.keyGradientTop != nil
         b.backgroundColor = bg
         b.setTitleColor(glass && isAction ? palette.accent : fg, for: .normal)
-        b.tintColor = glass && isAction ? palette.accent : fg
+        b.tintColor = glass && (isAction || (chrome == .control && b.image(for: .normal) != nil)) ? palette.accent : fg
         b.layer.cornerRadius = glass ? 10 : 8
         b.layer.cornerCurve = .continuous
         b.layer.borderWidth = isAction ? 1.0 : (palette.blurDark ? 0.5 : 0.8)
@@ -82,6 +86,34 @@ extension KeyboardViewController {
             b.accessibilityLabel = title
         }
         _ = emphasized
+    }
+
+    /// Glass treatment for non-key surfaces (clipboard panel, hold bar,
+    /// skin-tone bar). No-op unless the palette carries gradient fields.
+    func paintGlassSurface(_ v: UIView, corner: CGFloat = 12) {
+        guard let top = palette.keyGradientTop else { return }
+        let grad: CAGradientLayer
+        if let existing = v.layer.sublayers?.first(where: { $0.name == "naqra.glass" }) as? CAGradientLayer {
+            grad = existing
+        } else {
+            grad = CAGradientLayer()
+            grad.name = "naqra.glass"
+            v.layer.insertSublayer(grad, at: 0)
+        }
+        grad.colors = [top.cgColor, palette.key.cgColor]
+        grad.startPoint = CGPoint(x: 0.5, y: 0)
+        grad.endPoint = CGPoint(x: 0.5, y: 1)
+        grad.cornerRadius = corner
+        grad.cornerCurve = .continuous
+        grad.frame = v.bounds
+        v.layer.cornerRadius = corner
+        v.layer.cornerCurve = .continuous
+        v.layer.borderWidth = 0.5
+        v.layer.borderColor = (palette.border ?? UIColor.white.withAlphaComponent(0.14)).cgColor
+        v.layer.shadowColor = UIColor.black.cgColor
+        v.layer.shadowOpacity = 0.45
+        v.layer.shadowOffset = CGSize(width: 0, height: 2)
+        v.layer.shadowRadius = 4
     }
 
     /// Keep obsidian gradient/shadow geometry matched to laid-out bounds.

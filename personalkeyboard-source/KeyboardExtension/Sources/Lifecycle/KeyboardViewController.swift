@@ -11,6 +11,7 @@ struct SkinSession {
 
 final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout, UIGestureRecognizerDelegate, UIInputViewAudioFeedback {
     var enableInputClicksWhenVisible: Bool { return true }
+    static var didShowAccessNotice = false
     var language: KeyboardLanguage = .arabic
     var page: KeyboardPage = .letters
     var isShifted = false
@@ -175,6 +176,15 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
         updateHeightForCurrentSize()
         // Opening the keyboard must show the theme just chosen in the app.
         applyThemeFromGroupIfNeeded()
+        // Without Full Access the extension cannot read group.Mark1, so the
+        // chosen theme/sound silently fall back to defaults. Say so once
+        // per process instead of leaving the user guessing.
+        if !hasFullAccess && !Self.didShowAccessNotice {
+            Self.didShowAccessNotice = true
+            DispatchQueue.main.async { [weak self] in
+                self?.showNotice("الثيمات والصوت يحتاجان تفعيل «السماح بالوصول الكامل» للوحة من الإعدادات")
+            }
+        }
     }
 
     /// Read naqra.themeId from group.Mark1 (file first, then the suite) and recolor if it changed.

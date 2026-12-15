@@ -91,11 +91,15 @@ extension KeyboardViewController {
         noticeLabel?.removeFromSuperview()
         let label = UILabel()
         label.text = message
-        label.textColor = .white
+        label.textColor = palette.keyGradientTop != nil ? palette.text : .white
         label.font = .systemFont(ofSize: 13, weight: .medium)
         label.textAlignment = .center
         label.numberOfLines = 2
-        label.backgroundColor = UIColor.black.withAlphaComponent(0.88)
+        label.backgroundColor = palette.keyGradientTop != nil ? palette.key.withAlphaComponent(0.96) : UIColor.black.withAlphaComponent(0.88)
+        if palette.keyGradientTop != nil {
+            label.layer.borderWidth = 0.5
+            label.layer.borderColor = palette.accent.withAlphaComponent(0.45).cgColor
+        }
         label.layer.cornerRadius = 12
         label.layer.cornerCurve = .continuous
         label.clipsToBounds = true

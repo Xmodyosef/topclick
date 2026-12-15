@@ -154,6 +154,7 @@ extension KeyboardViewController {
         let popupFG = palette.text
         let activeBG = holdPopupActiveColor()
         bar.backgroundColor = popupBG
+        paintGlassSurface(bar, corner: 10)
         bar.layer.cornerRadius = 10
         bar.layer.cornerCurve = .continuous
         bar.layer.borderWidth = 1
@@ -255,7 +256,7 @@ extension KeyboardViewController {
         label.minimumScaleFactor = 0.62
         label.textColor = palette.text
         label.backgroundColor = palette.key
-        label.layer.borderColor = (palette.blurDark ? UIColor.white.withAlphaComponent(0.22) : UIColor.black.withAlphaComponent(0.14)).cgColor
+        label.layer.borderColor = (palette.keyGradientTop != nil ? palette.accent.withAlphaComponent(0.45) : (palette.blurDark ? UIColor.white.withAlphaComponent(0.22) : UIColor.black.withAlphaComponent(0.14))).cgColor
         if label.superview !== view {
             view.addSubview(label)
         }
