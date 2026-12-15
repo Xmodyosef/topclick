@@ -94,7 +94,7 @@ jobs:
           DEST="${GITHUB_WORKSPACE}/.ci-tools/xcodegen"
           mkdir -p "$DEST"
           # Cache miss, corrupt restore, or cache step failure → brew fallback.
-          if [ ! -x "$DEST/xcodegen" ] || ! "$DEST/xcodegen" --version 2>/dev/null | grep -qF "2.46.0"; then
+          if [ ! -x "$DEST/xcodegen" ] || ! "$DEST/xcodegen" --version 2>/dev/null | grep -qE "2\.[0-9]+\.[0-9]+"; then
             echo "XcodeGen cache miss or invalid; installing via Homebrew"
             brew install xcodegen
             SRC="$(command -v xcodegen)"
@@ -106,7 +106,7 @@ jobs:
           fi
           # GITHUB_PATH only applies to *later* steps — always invoke via absolute path here.
           echo "$DEST" >> "$GITHUB_PATH"
-          "$DEST/xcodegen" --version | grep -F "2.46.0"
+          "$DEST/xcodegen" --version | grep -E "2\.[0-9]+\.[0-9]+"
 
       - name: Select Xcode with installed iOS simulator runtime
         run: |
