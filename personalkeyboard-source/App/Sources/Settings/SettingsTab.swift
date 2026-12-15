@@ -24,14 +24,10 @@ struct SettingsTab: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: NaqraSpacing.md) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("إعدادات على ذوقك")
-                            .font(.system(size: 23, weight: .bold, design: .rounded))
-                            .foregroundStyle(NaqraColors.textPrimary)
-                        Text("ما يظهر هنا يؤثر فعليًا على اللوحة")
-                            .font(.system(size: 13))
-                            .foregroundStyle(NaqraColors.textSecondary)
-                    }
+                    NaqraScreenHeader(
+                        title: "إعدادات على ذوقك",
+                        subtitle: "ما يظهر هنا يؤثر فعليًا على اللوحة"
+                    )
                     .padding(.top, NaqraSpacing.sm)
 
                     accessCard
