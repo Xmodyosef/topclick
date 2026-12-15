@@ -30,7 +30,8 @@ extension KeyboardViewController {
 
         let panel = UIView()
         panel.translatesAutoresizingMaskIntoConstraints = false
-        panel.backgroundColor = UIColor(white: 0.07, alpha: 0.94)
+        panel.backgroundColor = palette.keyGradientTop != nil ? palette.key : UIColor(white: 0.07, alpha: 0.94)
+        paintGlassSurface(panel)
         panel.layer.cornerRadius = 12
         panel.layer.cornerCurve = .continuous
         panel.clipsToBounds = true
@@ -57,7 +58,7 @@ extension KeyboardViewController {
 
         let title = UILabel()
         title.text = "الحافظة"
-        title.textColor = .white
+        title.textColor = palette.keyGradientTop != nil ? palette.accent : .white
         title.font = .systemFont(ofSize: 13, weight: .semibold)
         title.setContentHuggingPriority(.defaultLow, for: .horizontal)
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -183,7 +184,7 @@ extension KeyboardViewController {
 
     func makeClipboardActionButton(title: String, action: Selector, destructive: Bool = false) -> UIButton {
         let b = UIButton(type: .system)
-        let color = destructive ? UIColor(red: 1, green: 0.45, blue: 0.45, alpha: 1) : UIColor.white
+        let color = destructive ? UIColor(red: 1, green: 0.45, blue: 0.45, alpha: 1) : (palette.keyGradientTop != nil ? palette.accent : UIColor.white)
         var cfg = UIButton.Configuration.plain()
         cfg.title = title
         cfg.baseForegroundColor = color

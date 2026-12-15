@@ -22,7 +22,7 @@ struct ThemeGroup: Identifiable {
 enum ThemeCatalog {
     static let all: [ThemeSwatch] = {
         let order = [
-            "auto", "morning", "evening", "light", "dark", "glass",
+            "auto", "obsidian", "morning", "evening", "light", "dark", "glass",
             "ocean", "cobalt", "forest", "violet", "orchid", "ember", "hailey", "matrix", "nord",
             "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10",
             "m11", "m12", "m13", "m14", "m15", "m16", "m17", "m18", "m19", "m20",
@@ -33,7 +33,7 @@ enum ThemeCatalog {
     }()
     static let groups: [ThemeGroup] = [
         .init(id: "daily", title: "اليومي", themes: selected([
-            "auto", "morning", "evening", "light", "dark", "glass", "nord"
+            "auto", "obsidian", "morning", "evening", "light", "dark", "glass", "nord"
         ])),
         .init(id: "nature", title: "طبيعة وإحساس", themes: selected([
             "ocean", "forest", "mint", "aurora", "sunset", "ember", "rose"

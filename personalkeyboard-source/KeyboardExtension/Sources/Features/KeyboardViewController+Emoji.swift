@@ -91,8 +91,8 @@ extension KeyboardViewController {
             let b = control(pack.icon, #selector(emojiTab(_:)), font: 18, chrome: .emoji)
             b.tag = i
             b.backgroundColor = i == emojiCategoryIndex
-                ? palette.accent.withAlphaComponent(0.55)
-                : palette.key.withAlphaComponent(0.55)
+                ? palette.accent.withAlphaComponent(palette.keyGradientTop != nil ? 0.32 : 0.55)
+                : palette.key.withAlphaComponent(palette.keyGradientTop != nil ? 0.85 : 0.55)
             b.widthAnchor.constraint(equalToConstant: 38).isActive = true
             s.addArrangedSubview(b)
         }
@@ -232,8 +232,8 @@ extension KeyboardViewController {
         for (index, view) in emojiTabs.arrangedSubviews.enumerated() {
             guard let button = view as? UIButton else { continue }
             button.backgroundColor = index == emojiCategoryIndex
-                ? palette.accent.withAlphaComponent(0.55)
-                : palette.key.withAlphaComponent(0.55)
+                ? palette.accent.withAlphaComponent(palette.keyGradientTop != nil ? 0.32 : 0.55)
+                : palette.key.withAlphaComponent(palette.keyGradientTop != nil ? 0.85 : 0.55)
             button.accessibilityTraits = index == emojiCategoryIndex ? [.button, .selected] : [.button]
         }
         // Keep the selected tab visible in the horizontal strip.
@@ -450,6 +450,7 @@ extension KeyboardViewController {
         let host = view!
         let bar = UIView()
         bar.backgroundColor = palette.key
+        paintGlassSurface(bar)
         bar.isOpaque = true
         bar.layer.cornerRadius = 12
         bar.layer.cornerCurve = .continuous
