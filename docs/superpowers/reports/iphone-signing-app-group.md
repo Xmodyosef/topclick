@@ -1,5 +1,8 @@
 # iPhone signing and App Group runtime verification
 
+> ⚠️ **وثيقة تاريخية:** اسم App Group الصحيح والوحيد هو `group.Mark1` (يعلو أي اسم آخر). أي ذكر لاسم مجموعة قديم في هذا الملف تاريخي ولا يُتّبع.
+
+
 ## CI signing boundary
 
 GitHub Actions produces an **unsigned IPA**. The repository must not contain signing certificates, private keys, `.p12` files, or provisioning profiles. Signing is performed on the owner's iPhone with Feather or ESign so certificate material remains on the device.

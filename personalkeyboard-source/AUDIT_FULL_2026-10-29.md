@@ -1,4 +1,7 @@
 # فحص شامل للوحة نقرة — 2026-10-29
+
+> ⚠️ **وثيقة تاريخية:** اسم App Group الصحيح والوحيد هو `group.Mark1` (يعلو أي اسم آخر). أي ذكر لاسم مجموعة قديم في هذا الملف تاريخي ولا يُتّبع.
+
 **الإصدار:** 0.2.8.1 (build 30) · **main SHA:** 4c47c635f3  
 **الموصلات:** GitHub · Parallel Search · Exa · Firecrawl · Context7 (UIKit resolve) · clone محلي + validate_naqra
 
