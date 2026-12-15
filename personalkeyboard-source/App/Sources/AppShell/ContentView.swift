@@ -16,5 +16,6 @@ struct ContentView: View {
         .tint(NaqraColors.accent)
         .preferredColorScheme(.dark)
         .toolbarBackground(.ultraThinMaterial, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
     }
 }

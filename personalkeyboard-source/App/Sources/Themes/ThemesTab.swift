@@ -17,15 +17,13 @@ struct ThemesTab: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: NaqraSpacing.lg) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("حزم الثيمات والأصوات")
-                            .font(.system(size: 23, weight: .bold, design: .rounded))
-                            .foregroundStyle(NaqraColors.textPrimary)
-                        Text("كل الثيمات جاهزة داخل التطبيق. اضغط مرة واحدة للتطبيق على لوحة المفاتيح.")
-                            .font(.system(size: 13))
-                            .foregroundStyle(NaqraColors.textSecondary)
-                    }
+                    NaqraScreenHeader(
+                        title: "حزم الثيمات والأصوات",
+                        subtitle: "كل الثيمات جاهزة داخل التطبيق. اضغط مرة واحدة للتطبيق على لوحة المفاتيح."
+                    )
                     .padding(.top, NaqraSpacing.sm)
+
+                    obsidianHero
 
                     SettingsCard(title: "الثيم على اللوحة", subtitle: "\(ThemeCatalog.swatch(for: themeID).title) · يُطبَّق فورًا") {
                         ThemeBoardCanvas(theme: ThemeCatalog.swatch(for: themeID), showNumbers: ThemeStore.bool("showNumberRow") ?? true)
@@ -103,6 +101,60 @@ struct ThemesTab: View {
                 specialColor = SpecialKeyColorStore.loadColor()
             }
         }
+    }
+
+    // MARK: Obsidian hero — the flagship theme, wide card with live preview
+
+    private var obsidianHero: some View {
+        let theme = ThemeCatalog.swatch(for: "obsidian")
+        let active = themeID == "obsidian"
+        return Button {
+            startThemeLoad(theme)
+        } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    Image(systemName: "moon.stars.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(NaqraColors.accent)
+                    Text("زجاج ليلي")
+                        .font(.system(size: 19, weight: .bold, design: .rounded))
+                        .foregroundStyle(NaqraColors.goldGradient)
+                    NaqraBadge(text: "جديد")
+                    Spacer(minLength: 0)
+                    if active {
+                        Label("مُطبَّق", systemImage: "checkmark.circle.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(NaqraColors.accent)
+                    }
+                }
+                Text("زجاج داكن فاخر بلمعة ذهبية على كل اللوحة: حروف ورموز وإيموجي وأيقونات.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(NaqraColors.textSecondary)
+                ThemeBoardCanvas(theme: theme, showNumbers: ThemeStore.bool("showNumberRow") ?? true)
+            }
+            .padding(NaqraSpacing.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: NaqraRadius.card, style: .continuous)
+                    .fill(LinearGradient(colors: [NaqraColors.background, NaqraColors.backgroundEnd],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .overlay(alignment: .top) {
+                        RadialGradient(colors: [NaqraColors.accent.opacity(0.22), .clear],
+                                       center: .top, startRadius: 0, endRadius: 260)
+                            .clipShape(RoundedRectangle(cornerRadius: NaqraRadius.card, style: .continuous))
+                    }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: NaqraRadius.card, style: .continuous)
+                    .stroke(active ? AnyShapeStyle(NaqraColors.goldGradient)
+                                   : AnyShapeStyle(NaqraColors.glassBorder),
+                            lineWidth: active ? 1.5 : 1)
+            }
+            .shadow(color: .black.opacity(0.5), radius: 20, x: 0, y: 12)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("ثيم زجاج ليلي")
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     // MARK: Theme tile — load once, then free switch
