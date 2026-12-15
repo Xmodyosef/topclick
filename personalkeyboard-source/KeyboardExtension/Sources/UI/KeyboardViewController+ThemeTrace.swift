@@ -26,23 +26,4 @@ extension KeyboardViewController {
         themeTraceLabel = label
     }
 
-    /// Reads the current palette and theme id. Does not write prefs or recolor keys.
-    func refreshThemeTraceStrip() {
-        guard ThemeTrace.isEnabled else {
-            themeTraceLabel?.isHidden = true
-            return
-        }
-        installThemeTraceStrip()
-        guard let label = themeTraceLabel else { return }
-        label.isHidden = false
-        label.isUserInteractionEnabled = false
-        let raw = ThemeIO.string("naqra.themeId") ?? "-"
-        let id = NaqraPalette.normalizeThemeId(raw)
-        let legacy = NaqraPalette.isLegacyTheme(id)
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        palette.key.getRed(&r, green: &g, blue: &b, alpha: &a)
-        let rgb = String(format: "%.2f,%.2f,%.2f", r, g, b)
-        label.text = "build=\(NaqraBuildStamp.short) | read=\(raw) | legacy=\(legacy) | RGB=\(rgb)"
-        view.bringSubviewToFront(label)
-    }
 }

@@ -137,12 +137,6 @@ enum ThemeStore {
         return nil
     }
 
-    static func int(_ key: String) -> Int? {
-        if suite.object(forKey: key) != nil { return suite.integer(forKey: key) }
-        if UserDefaults.standard.object(forKey: key) != nil { return UserDefaults.standard.integer(forKey: key) }
-        return nil
-    }
-
     static var groupAlive: Bool {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName) != nil
     }

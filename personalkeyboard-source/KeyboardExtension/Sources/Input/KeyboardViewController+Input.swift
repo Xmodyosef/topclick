@@ -25,17 +25,23 @@ extension KeyboardViewController {
                 self.rebuild()
                 self.view.layoutIfNeeded()
                 LanguageDiagnostics.mark("rebuild", before: before, note: self.stabilityNote(themeBefore: themeBefore, chromeBefore: chromeBefore))
+                #if DEBUG
                 NSLog("[Naqra.Keyboard] language full rebuild: %@", String(describing: self.language))
+                #endif
                 return
             }
             if self.applyLanguageSurface() {
+                #if DEBUG
                 NSLog("[Naqra.Keyboard] language surface retitle: %@", String(describing: self.language))
+                #endif
                 return
             }
             // Letters and symbols: replace the middle rows only.
             // Full chrome rebuild() is intentionally not invoked on this path.
             if self.page == .letters || self.page == .symbols {
+                #if DEBUG
                 NSLog("[Naqra.Keyboard] language middle remount: %@", String(describing: self.language))
+                #endif
                 self.remountLetterMiddleForLanguage()
                 return
             }

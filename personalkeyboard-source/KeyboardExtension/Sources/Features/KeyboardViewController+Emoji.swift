@@ -557,11 +557,6 @@ extension KeyboardViewController {
         emojiSkinArmedIndex = nil
     }
 
-    /// Back-compat name: dismiss the strip without wiping the session.
-    func hideEmojiSkinBar() {
-        dismissSkinBar()
-    }
-
     /// Dismiss the strip and end the session (tab change, scroll, cancel).
     func closeSkinPicker() {
         dismissSkinBar()

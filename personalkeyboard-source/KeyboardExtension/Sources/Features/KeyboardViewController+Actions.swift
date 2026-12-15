@@ -35,7 +35,6 @@ extension KeyboardViewController {
             .deliverImmediately
         )
     }
-    func playSystemSound() { playSystemClick(.rowMid) }
     /// Create the Translation UIHostingController once, on demand.
     /// Idempotent: second call is a no-op while the host is alive.
     func attachBridge() {
