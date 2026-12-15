@@ -106,8 +106,9 @@ targets:
       - path: Shared/Models/ThemeTrace.swift
       - path: App/Sources/Themes/ThemeModels.swift
       - path: App/Sources/Themes/PackStores.swift
-    dependencies:
-      - target: PersonalKeyboard
+    # No target dependency: depending on the app embeds the test bundle in
+    # PersonalKeyboard.app/PlugIns and xcodebuild launches the host app on
+    # the simulator, which hangs in CI. Sources above are self-contained.
     settings:
       base:
         # Explicit product name: empty PRODUCT_NAME produced
