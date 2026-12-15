@@ -203,7 +203,7 @@ def main() -> None:
         'Arabic system typography is applied through the existing key-label font path'
     )
     require(
-        project_text.count('Shared/Models/KeyboardTypography.swift') == 2,
+        project_text.count('Shared/Models/KeyboardTypography.swift') == 3  # app + keyboard + hostless tests,
         'system Arabic typography is compiled into both app and keyboard targets'
     )
     for sample_name in ('piano.caf', 'typewriter.caf'):
