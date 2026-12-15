@@ -97,7 +97,7 @@ def main() -> None:
     require(isinstance(wave, list) and len(wave) >= 6 and wave[0] == '👋', 'skin map wave has default + tones')
     require('emojiSkinTone' in extension, 'emojiSkinTone preference key present')
     require('emojiSkinLongPressed' in extension, 'emoji skin long-press handler present')
-    require('hideEmojiSkinBar' in extension, 'emoji skin bar hide present')
+    require('dismissSkinBar' in extension, 'emoji skin bar hide present')
 
     require('func makeBottom' in extension, 'makeBottom present')
     require('greaterThanOrEqualToConstant: 74' in extension or '>= 74' in extension or '74' in extension, 'bottom-row space sizing present')

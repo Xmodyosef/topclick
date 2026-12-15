@@ -103,7 +103,9 @@ final class TapSoundEngine {
         guard !unavailableSamples.contains(assetName),
               let url = Bundle.main.url(forResource: assetName, withExtension: "caf") else {
             unavailableSamples.insert(assetName)
+            #if DEBUG
             NSLog("[Naqra.Audio] missing sound resource: %@.caf", assetName)
+            #endif
             return nil
         }
 
@@ -111,7 +113,9 @@ final class TapSoundEngine {
         let status = AudioServicesCreateSystemSoundID(url as CFURL, &soundID)
         guard status == kAudioServicesNoError, soundID != 0 else {
             unavailableSamples.insert(assetName)
+            #if DEBUG
             NSLog("[Naqra.Audio] AudioServicesCreateSystemSoundID failed for %@.caf status=%d", assetName, status)
+            #endif
             return nil
         }
         cachedSoundIDs[assetName] = soundID

@@ -21,7 +21,9 @@ struct NaqraPalette {
         let raw = ThemeIO.string("naqra.themeId") ?? "auto"
         let id = normalizeThemeId(raw)
         // DEBUG: confirm App Group / suite delivery of naqra.themeId (remove after phone verify).
+        #if DEBUG
         print("[NaqraTheme] naqra.themeId raw=\(raw) normalized=\(id) legacy=\(isLegacyTheme(id))")
+        #endif
         if id == "custom" { return solid(customPalette()) }
         if id == "auto" { let t = TimeTheme.preferredThemeId(); return t == "obsidian" ? preset(t) : solid(preset(t)) }
         // Legacy m1…m20 / e1…e3: exact key RGB and old delta; never pass through solid().
@@ -93,17 +95,6 @@ static func customPalette() -> NaqraPalette {
         }
     }
     static func saveBool(_ value: Bool, key: String) { ThemeIO.write(key, value: value) }
-    static func applyHarmony(from base: UIColor) {
-        let lum = luminance(base)
-        let darkGlass = lum < 0.55
-        let text = darkGlass ? UIColor(white: 0.97, alpha: 1) : UIColor(red: 0.16, green: 0.20, blue: 0.26, alpha: 1)
-        let accent = relatedAccent(base, dark: darkGlass)
-        saveColor(base, key: "customKey")
-        saveColor(text, key: "customText")
-        saveColor(accent, key: "customAccent")
-        saveBool(darkGlass, key: "customBlurDark")
-        saveTheme("custom")
-    }
     static func luminance(_ color: UIColor) -> CGFloat {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         color.getRed(&r, green: &g, blue: &b, alpha: &a)

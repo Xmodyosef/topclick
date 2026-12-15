@@ -31,7 +31,9 @@ enum AppIconSwitcher {
         guard UIApplication.shared.supportsAlternateIcons,
               UIApplication.shared.alternateIconName != name else { return }
         UIApplication.shared.setAlternateIconName(name) { error in
+            #if DEBUG
             if let error { print("Naqra icon change failed: \(error.localizedDescription)") }
+            #endif
         }
     }
 }

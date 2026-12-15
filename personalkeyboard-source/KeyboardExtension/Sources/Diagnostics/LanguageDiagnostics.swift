@@ -59,7 +59,9 @@ enum LanguageDiagnostics {
         let line = "\(kind) \(mib(before))→\(mib(after))\(extra)"
         lastLines.append(line)
         if lastLines.count > 6 { lastLines.removeFirst(lastLines.count - 6) }
+        #if DEBUG
         NSLog("[Naqra.Mem] %@ mode=%@", line, mode.rawValue)
+        #endif
     }
 
     static func resetCounts() {
