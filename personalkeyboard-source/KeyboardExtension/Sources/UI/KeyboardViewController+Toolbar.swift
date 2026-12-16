@@ -15,7 +15,7 @@ extension KeyboardViewController {
         holdGesture.minimumPressDuration = 0.38
         holdGesture.cancelsTouchesInView = true
         clip.addGestureRecognizer(holdGesture)
-        clip.widthAnchor.constraint(equalToConstant: 36).isActive = true
+        clip.widthAnchor.constraint(equalToConstant: 42).isActive = true
         s.addArrangedSubview(clip)
 
         // Suggestions / autocorrect removed: spacer keeps toolbar layout stable.
@@ -30,13 +30,13 @@ extension KeyboardViewController {
         // Translate: keep only when iOS 18+ (otherwise the button only shows "needs iOS 18").
         if #available(iOS 18.0, *) {
             let tr = iconKey("translate", #selector(translateTapped))
-            tr.widthAnchor.constraint(equalToConstant: 36).isActive = true
+            tr.widthAnchor.constraint(equalToConstant: 42).isActive = true
             tr.accessibilityLabel = "ترجمة"
             s.addArrangedSubview(tr)
         }
         let mem = iconKey("speedometer", #selector(memoryReportTapped))
         mem.accessibilityLabel = "تقرير الذاكرة"
-        mem.widthAnchor.constraint(equalToConstant: 36).isActive = true
+        mem.widthAnchor.constraint(equalToConstant: 42).isActive = true
         let memHold = UILongPressGestureRecognizer(target: self, action: #selector(memoryReportHold(_:)))
         memHold.minimumPressDuration = 0.38
         memHold.cancelsTouchesInView = true
@@ -44,7 +44,7 @@ extension KeyboardViewController {
         s.addArrangedSubview(mem)
 
         let hide = iconKey("keyboard.chevron.compact.down", #selector(dismissKeyboardAction))
-        hide.widthAnchor.constraint(equalToConstant: 36).isActive = true
+        hide.widthAnchor.constraint(equalToConstant: 42).isActive = true
         s.addArrangedSubview(hide)
         lockHeight(s, 34)
         return s

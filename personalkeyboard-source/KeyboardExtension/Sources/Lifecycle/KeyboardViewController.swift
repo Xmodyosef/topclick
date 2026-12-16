@@ -97,7 +97,7 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
     /// page + globe + theme. Language is retitled in place and is not part of this key.
     var mountedChromeKey = ""
 
-    let iconConfig = UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+    let iconConfig = UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)
     let boardHeight: CGFloat = 324
     /// Number row matches active language; long-press still offers the other script via hold_map.
     var numberRow: [String] {

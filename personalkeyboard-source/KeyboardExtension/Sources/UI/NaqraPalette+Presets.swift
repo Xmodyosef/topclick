@@ -48,12 +48,12 @@ extension NaqraPalette {
         }
         // Historical identity kept (exact key/text/accent); presentation gains
         // a gradient top, background end and border like every other theme.
-        let lift: CGFloat = dark ? 0.10 : 0.05
+        let lift: CGFloat = dark ? 0.16 : 0.09
         let top = UIColor(red: min(1, r + lift), green: min(1, g + lift), blue: min(1, b + lift), alpha: 1)
         let bgEnd = UIColor(red: min(1, max(0, r - delta) + 0.04),
                             green: min(1, max(0, g - delta) + 0.04),
                             blue: min(1, max(0, b - delta) + 0.05), alpha: 1)
-        let border = accent.withAlphaComponent(dark ? 0.55 : 0.45)
+        let border = accent.withAlphaComponent(dark ? 0.85 : 0.75)
         return .init(background: background, key: key, text: text, accent: accent, blurDark: dark,
                      keyGradientTop: top, backgroundGradientEnd: bgEnd, border: border)
     }

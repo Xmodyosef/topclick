@@ -29,6 +29,13 @@ struct ThemesTab: View {
 
                     SettingsCard(title: "الثيم على اللوحة", subtitle: "\(ThemeCatalog.swatch(for: themeID).title) · يُطبَّق فورًا") {
                         ThemeBoardCanvas(theme: ThemeCatalog.swatch(for: themeID), showNumbers: ThemeStore.bool("showNumberRow") ?? true)
+                        // Visible build stamp: same version+build installs may not
+                        // replace the extension, so the owner can verify the new
+                        // build actually landed before judging theme colors.
+                        Text("الإصدار \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?") · بناء \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?")")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(NaqraColors.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         if !deliveryLine.isEmpty {
                             Text(deliveryLine)
                                 .font(.system(size: 12, weight: .medium))
