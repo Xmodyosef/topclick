@@ -1,7 +1,8 @@
 import XCTest
 import UIKit
 import CoreText
-@testable import PersonalKeyboard
+// Hostless: sources under test compile into this bundle (see project.yml);
+// importing the app module fails with "Unable to find module dependency".
 
 final class ClipboardHistoryCodecTests: XCTestCase {
     func testJSONRoundTripPreservesUnicodeAndLegacySeparatorCharacters() throws {
