@@ -25,10 +25,10 @@ struct NaqraPalette {
         print("[NaqraTheme] naqra.themeId raw=\(raw) normalized=\(id) legacy=\(isLegacyTheme(id))")
         #endif
         if id == "custom" { return solid(customPalette()) }
-        if id == "auto" { let t = TimeTheme.preferredThemeId(); return t == "obsidian" ? preset(t) : solid(preset(t)) }
-        // Legacy m1…m20 / e1…e3: exact key RGB and old delta; never pass through solid().
-        if isLegacyTheme(id) || id == "obsidian" { return preset(id) }
-        return solid(preset(id))
+        if id == "auto" { return preset(TimeTheme.preferredThemeId()) }
+        // Every catalog theme is a full palette now (legacy keeps its exact
+        // historical key RGB, presented with gradient/border/shadow).
+        return preset(id)
     }
 
     static func solid(_ p: NaqraPalette) -> NaqraPalette {

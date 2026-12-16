@@ -11,6 +11,9 @@ struct ThemeSwatch: Identifiable {
     let key: Color
     let ink: Color
     let accent: Color
+    var background: Color? = nil
+    var backgroundEnd: Color? = nil
+    var keyTop: Color? = nil
 }
 
 struct ThemeGroup: Identifiable {
@@ -67,12 +70,23 @@ enum ThemeCatalog {
         let accent: Color = dark
             ? Color(red: min(1, r + 0.35), green: min(1, g + 0.25), blue: min(1, b + 0.15))
             : Color(red: max(0.2, r - 0.25), green: max(0.15, g - 0.30), blue: max(0.1, b - 0.20))
+        // Real palette from the shared catalog when present, so the preview
+        // is exactly what the keyboard paints.
+        func hexColor(_ value: String?) -> Color? {
+            guard let value, value.count == 6, let v = UInt64(value, radix: 16) else { return nil }
+            return Color(red: Double((v >> 16) & 0xFF) / 255,
+                         green: Double((v >> 8) & 0xFF) / 255,
+                         blue: Double(v & 0xFF) / 255)
+        }
         return ThemeSwatch(
             id: id,
             title: spec.title,
             key: key,
-            ink: ink,
-            accent: accent
+            ink: hexColor(spec.text) ?? ink,
+            accent: hexColor(spec.accent) ?? accent,
+            background: hexColor(spec.bg),
+            backgroundEnd: hexColor(spec.bgEnd),
+            keyTop: hexColor(spec.keyTop)
         )
     }
 

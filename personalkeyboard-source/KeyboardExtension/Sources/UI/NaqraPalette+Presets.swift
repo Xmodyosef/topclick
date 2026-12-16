@@ -46,12 +46,41 @@ extension NaqraPalette {
                 alpha: 1
             )
         }
-        return .init(background: background, key: key, text: text, accent: accent, blurDark: dark)
+        // Historical identity kept (exact key/text/accent); presentation gains
+        // a gradient top, background end and border like every other theme.
+        let lift: CGFloat = dark ? 0.10 : 0.05
+        let top = UIColor(red: min(1, r + lift), green: min(1, g + lift), blue: min(1, b + lift), alpha: 1)
+        let bgEnd = UIColor(red: min(1, max(0, r - delta) + 0.04),
+                            green: min(1, max(0, g - delta) + 0.04),
+                            blue: min(1, max(0, b - delta) + 0.05), alpha: 1)
+        let border = accent.withAlphaComponent(dark ? 0.55 : 0.45)
+        return .init(background: background, key: key, text: text, accent: accent, blurDark: dark,
+                     keyGradientTop: top, backgroundGradientEnd: bgEnd, border: border)
+    }
+
+    static func hex(_ value: String) -> UIColor {
+        var v: UInt64 = 0
+        Scanner(string: value).scanHexInt64(&v)
+        return UIColor(red: CGFloat((v >> 16) & 0xFF) / 255,
+                       green: CGFloat((v >> 8) & 0xFF) / 255,
+                       blue: CGFloat(v & 0xFF) / 255, alpha: 1)
     }
 
     static func preset(_ id: String) -> NaqraPalette {
         if let (r, g, b, dark) = legacyRGB[id] {
             return legacyPalette(r, g, b, dark: dark)
+        }
+        // Full real palette from the shared catalog: background, gradient key,
+        // readable text, distinct accent, border. No solid() flattening.
+        if let spec = SharedThemeCatalog.spec(id),
+           let bg = spec.bg, let bgEnd = spec.bgEnd, let keyTop = spec.keyTop,
+           let text = spec.text, let accent = spec.accent, let border = spec.border {
+            return .init(
+                background: hex(bg),
+                key: UIColor(red: CGFloat(spec.red), green: CGFloat(spec.green), blue: CGFloat(spec.blue), alpha: 1),
+                text: hex(text), accent: hex(accent), blurDark: spec.dark,
+                keyGradientTop: hex(keyTop), backgroundGradientEnd: hex(bgEnd),
+                border: hex(border).withAlphaComponent(spec.dark ? 0.55 : 0.65))
         }
         switch id {
         case "obsidian": return .init(
