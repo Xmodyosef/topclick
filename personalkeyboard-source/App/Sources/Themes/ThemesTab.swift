@@ -12,6 +12,8 @@ struct ThemesTab: View {
     @State private var themeGate = LatestSelectionGate()
     /// Diagnostic line only. Does not affect apply.
     @State private var themeTraceLine = ""
+    @State private var deliveryLine = ""
+    @State private var deliveryOK = true
 
     var body: some View {
         NavigationStack {
@@ -27,6 +29,12 @@ struct ThemesTab: View {
 
                     SettingsCard(title: "الثيم على اللوحة", subtitle: "\(ThemeCatalog.swatch(for: themeID).title) · يُطبَّق فورًا") {
                         ThemeBoardCanvas(theme: ThemeCatalog.swatch(for: themeID), showNumbers: ThemeStore.bool("showNumberRow") ?? true)
+                        if !deliveryLine.isEmpty {
+                            Text(deliveryLine)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(deliveryOK ? NaqraColors.textSecondary : Color.orange)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                         if ThemeTrace.isEnabled, !themeTraceLine.isEmpty {
                             Text(themeTraceLine)
                                 .font(.system(size: 11, weight: .medium, design: .monospaced))
@@ -234,6 +242,9 @@ struct ThemesTab: View {
         // Themes ship with the app; first tap writes naqra.themeId (suite + standard for sideload).
         if ThemePackStore.apply(theme.id) {
             themeID = theme.id
+            let check = ThemeStore.themeDeliveryCheck(theme.id)
+            deliveryOK = check.delivered
+            deliveryLine = check.detail
             recordThemeTrace(wrote: theme.id)
         }
     }

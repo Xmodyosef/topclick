@@ -106,7 +106,10 @@ enum ThemeStore {
         // on the next open, without killing the extension or toggling Full Access.
         if key == "naqra.themeId", let text = value as? String,
            let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName) {
-            try? Data(text.utf8).write(to: url.appendingPathComponent("naqra-theme-id.txt"), options: .atomic)
+            // Timestamped so the keyboard can tell a fresh choice from a
+            // stale file and never let the old value win.
+            let stamp = Date().timeIntervalSince1970
+            try? Data("\(text)|\(stamp)".utf8).write(to: url.appendingPathComponent("naqra-theme-id.txt"), options: .atomic)
         }
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
@@ -139,6 +142,26 @@ enum ThemeStore {
 
     static var groupAlive: Bool {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName) != nil
+    }
+
+    /// Read-back proof that a theme choice actually landed where the
+    /// keyboard can see it (group file or suite), not only in app-local
+    /// standard defaults the extension can never read.
+    static func themeDeliveryCheck(_ id: String) -> (delivered: Bool, detail: String) {
+        guard groupAlive else {
+            return (false, "مجموعة group.Mark1 غير متاحة في هذا التوقيع — الثيم لن يصل اللوحة. أعد التوقيع بملف يحمل App Group ‏group.Mark1 وفعّل الوصول الكامل للوحة.")
+        }
+        let suiteRead = UserDefaults(suiteName: suiteName)?.string(forKey: "naqra.themeId")
+        var fileRead: String?
+        if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName),
+           let data = try? Data(contentsOf: url.appendingPathComponent("naqra-theme-id.txt")),
+           let text = String(data: data, encoding: .utf8) {
+            fileRead = text.split(separator: "|").first.map(String.init)
+        }
+        let ok = suiteRead == id || fileRead == id
+        return (ok, ok
+            ? "وصل الثيم «\(id)» لمجموعة group.Mark1 — افتح اللوحة وسيظهر فوراً (يلزم الوصول الكامل)."
+            : "كُتب «\(id)» لكن القراءة الراجعة مختلفة (suite=\(suiteRead ?? "-")، file=\(fileRead ?? "-")) — أعد المحاولة أو أعد التوقيع.")
     }
 
     static func clearClipboardHistory() { write("clipboardHistory", value: "") }
