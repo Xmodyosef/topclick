@@ -530,6 +530,8 @@ extension KeyboardViewController {
         }
         mountedChromeKey = surfaceChromeKey()
         view.setNeedsLayout()
+        view.layoutIfNeeded()
+        syncGlassLayers(in: view)
         return true
     }
 

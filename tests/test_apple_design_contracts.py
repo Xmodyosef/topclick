@@ -46,3 +46,20 @@ def test_multimodal_feedback_on_theme_and_emoji_tab():
     assert themes.count("UIImpactFeedbackGenerator(style: .light)") == 2
     emoji = read("KeyboardExtension/Sources/Features/KeyboardViewController+Emoji.swift")
     assert "tapHaptic(.move)" in emoji
+
+def test_legacy_preview_matches_keyboard_formulas():
+    presets = read("KeyboardExtension/Sources/UI/NaqraPalette+Presets.swift")
+    assert "r + (1 - r) * lift" in presets
+    models = read("App/Sources/Themes/ThemeModels.swift")
+    assert "exact legacyPalette formulas" in models
+    assert "r + 0.35), green: min(1, g + 0.30), blue: min(1, b + 0.40)" in models
+
+def test_toolbar_icons_readable_and_row_not_empty():
+    paint = read("KeyboardExtension/Sources/UI/KeyboardViewController+Paint.swift")
+    assert "contrast(palette.accent, bg) >= 4.5" in paint
+    toolbar = read("KeyboardExtension/Sources/UI/KeyboardViewController+Toolbar.swift")
+    assert "الثيم المطبّق" in toolbar
+
+def test_page_swap_forces_layout_and_glass_sync():
+    build = read("KeyboardExtension/Sources/UI/KeyboardViewController+BuildUI.swift")
+    assert "view.layoutIfNeeded()\n        syncGlassLayers(in: view)" in build

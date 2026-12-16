@@ -49,7 +49,7 @@ extension KeyboardViewController {
         let increaseContrast = UIAccessibility.isDarkerSystemColorsEnabled
         // Accent glyph only when it actually reads on this key; some legacy
         // accents are pale, then the text color carries the icon.
-        let actionInk = contrast(palette.accent, bg) >= 2.4 ? palette.accent : palette.text
+        let actionInk = contrast(palette.accent, bg) >= 4.5 ? palette.accent : palette.text // 2.4 left toolbar icons invisible on dark legacy themes
         let mainSix: Set<KeyChrome> = [.danger, .enter, .period, .emoji, .language, .symbols]
         b.backgroundColor = bg
         // Main six: ink chosen against the accent fill. Shift/control icons:
