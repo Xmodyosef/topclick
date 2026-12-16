@@ -121,9 +121,11 @@ def main() -> None:
         bool(app_groups) and app_groups == extension_groups,
         f"source App Group entitlement arrays match exactly (app={app_groups}, extension={extension_groups})",
     )
+    # Sideload profile grants Mark1/4/5/6/7; listing them all lets the
+    # signer activate a shared container. Mark1 stays first/reference.
     require(
-        app_groups == [expected_group],
-        f"App Group is the expected Naqra group (got {app_groups})",
+        app_groups == [expected_group, "group.Mark4", "group.Mark5", "group.Mark6", "group.Mark7"],
+        f"App Groups are the profile-granted Naqra groups, Mark1 first (got {app_groups})",
     )
 
     icon_dictionaries = [info.get("CFBundleIcons", {}), info.get("CFBundleIcons~ipad", {})]
