@@ -82,7 +82,7 @@ final class SoundPackCatalogTests: XCTestCase {
     func testPianoAndDedicatedTypewriterPacksAreSelectable() {
         XCTAssertTrue(SoundPackStore.knownIDs.contains("piano"))
         XCTAssertTrue(SoundPackStore.knownIDs.contains("typewriter"))
-        XCTAssertEqual(SoundPackStore.title(for: "piano"), "بيانو")
+        XCTAssertEqual(SoundPackStore.title(for: "piano"), "همس")
     }
 }
 
