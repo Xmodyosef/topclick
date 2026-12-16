@@ -57,6 +57,15 @@ extension KeyboardViewController {
         let ink = mainSix.contains(chrome) ? fg
             : (isAction || (chrome == .control && b.image(for: .normal) != nil) ? actionInk : fg)
         b.setTitleColor(ink, for: .normal)
+        // Attributed titles (symbol optical sizing, ؟+#) carry their own
+        // color attribute; re-ink them here or a theme change leaves the
+        // glyph in the previous theme's color.
+        if let attributed = b.attributedTitle(for: .normal), attributed.length > 0 {
+            let reinked = NSMutableAttributedString(attributedString: attributed)
+            reinked.addAttribute(.foregroundColor, value: ink,
+                                 range: NSRange(location: 0, length: reinked.length))
+            b.setAttributedTitle(reinked, for: .normal)
+        }
         b.tintColor = ink
         // Self-healing icon: template image re-set with the ink every paint,
         // so a kept-chrome button can never sit with a lost/invisible glyph.

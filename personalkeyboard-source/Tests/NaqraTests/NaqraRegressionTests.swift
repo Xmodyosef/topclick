@@ -72,9 +72,30 @@ final class KeyboardGlyphMetricsTests: XCTestCase {
         XCTAssertFalse(KeyboardGlyphMetrics.usesSymbolScale("م"))
     }
 
-    func testSymbolScaleIsSmallerThanLetterScale() {
-        XCTAssertEqual(KeyboardGlyphMetrics.symbolPointSize, 24)
-        XCTAssertLessThan(KeyboardGlyphMetrics.symbolPointSize, 26)
+    func testSymbolOpticalSizingMatchesLetterQuality() {
+        // Default symbols match the 26pt letter standard; tiny low
+        // punctuation is enlarged and raised, quotes lowered to center.
+        XCTAssertEqual(KeyboardGlyphMetrics.pointSize(for: "؟"), KeyboardGlyphMetrics.letterPointSize)
+        XCTAssertGreaterThan(KeyboardGlyphMetrics.pointSize(for: "."), KeyboardGlyphMetrics.letterPointSize)
+        XCTAssertGreaterThan(KeyboardGlyphMetrics.pointSize(for: "،"), KeyboardGlyphMetrics.letterPointSize)
+        XCTAssertGreaterThan(KeyboardGlyphMetrics.baselineOffset(for: "."), 0)
+        XCTAssertGreaterThan(KeyboardGlyphMetrics.baselineOffset(for: "_"), 0)
+        XCTAssertLessThan(KeyboardGlyphMetrics.baselineOffset(for: "\""), 0)
+        XCTAssertLessThan(KeyboardGlyphMetrics.baselineOffset(for: "'"), 0)
+        XCTAssertEqual(KeyboardGlyphMetrics.baselineOffset(for: "؟"), 0)
+    }
+
+    func testSymbolPagesHaveNoDuplicatesAndNoGridPeriod() {
+        for pages in [KeyboardSymbolCatalog.builtinArabicSymbols,
+                      KeyboardSymbolCatalog.builtinEnglishSymbols] {
+            let flat = pages.flatMap { $0 }.flatMap { $0 }
+            XCTAssertEqual(flat.count, Set(flat).count, "duplicate glyph in symbol pages")
+            XCTAssertFalse(flat.contains("."), "period lives on the bottom key only")
+            XCTAssertEqual(flat.filter { $0 == "#" }.count, 1)
+            XCTAssertEqual(flat.filter { $0 == "_" }.count, 1)
+        }
+        // Riyal sits on the wide last row of Arabic page 1, never cramped.
+        XCTAssertTrue(KeyboardSymbolCatalog.builtinArabicSymbols[0][3].contains("﷼"))
     }
 }
 

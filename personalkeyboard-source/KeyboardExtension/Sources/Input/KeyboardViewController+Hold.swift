@@ -4,17 +4,30 @@ import UIKit
 extension KeyboardViewController {
     func keyDisplayFont(for key: String) -> UIFont {
         if page == .symbols && KeyboardGlyphMetrics.usesSymbolScale(key) {
-            return KeyboardTypography.font(for: key, size: KeyboardGlyphMetrics.symbolPointSize, weight: .medium)
+            return KeyboardTypography.font(for: key, size: KeyboardGlyphMetrics.pointSize(for: key), weight: .medium)
         }
-        return KeyboardTypography.font(for: key, size: 26, weight: .medium)
+        return KeyboardTypography.font(for: key, size: KeyboardGlyphMetrics.letterPointSize, weight: .medium)
+    }
+
+    /// Symbol title with its optical baseline shift; paint() re-inks the
+    /// attributed title on every theme change so the color never goes stale.
+    func symbolAttributedTitle(_ t: String) -> NSAttributedString {
+        NSAttributedString(string: t, attributes: [
+            .font: keyDisplayFont(for: t),
+            .baselineOffset: KeyboardGlyphMetrics.baselineOffset(for: t)
+        ])
     }
 
     func charKey(_ t: String, rowIdx: Int) -> UIButton {
         let b = KeyButton(type: .system)
         b.setTitle(t, for: .normal)
         b.titleLabel?.font = keyDisplayFont(for: t)
+        if page == .symbols && KeyboardGlyphMetrics.usesSymbolScale(t) {
+            b.setAttributedTitle(symbolAttributedTitle(t), for: .normal)
+        }
         b.titleLabel?.adjustsFontSizeToFitWidth = true
-        b.titleLabel?.minimumScaleFactor = 0.62
+        // 0.62 crushed wide glyphs (﷼) far below letter quality.
+        b.titleLabel?.minimumScaleFactor = 0.8
         paint(b)
         b.tag = rowIdx
         b.accessibilityLabel = t
