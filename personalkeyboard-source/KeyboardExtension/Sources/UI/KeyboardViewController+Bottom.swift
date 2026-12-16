@@ -110,7 +110,15 @@ extension KeyboardViewController {
         row.addArrangedSubview(space)
         // Delete lives on the last key row for letters and symbols — never here.
         // Emoji only reveals the bottom delete; the period stays allocated and hidden.
-        let period = control(".", #selector(periodTapped), font: 18, chrome: .period)
+        // Same optical sizing as symbol keys: an 18pt period sat lost at
+        // the bottom of its accent key.
+        let period = control(".", #selector(periodTapped),
+                             font: KeyboardGlyphMetrics.pointSize(for: "."), chrome: .period)
+        period.setAttributedTitle(NSAttributedString(string: ".", attributes: [
+            .font: KeyboardTypography.font(for: ".", size: KeyboardGlyphMetrics.pointSize(for: "."), weight: .semibold),
+            .baselineOffset: KeyboardGlyphMetrics.baselineOffset(for: ".")
+        ]), for: .normal)
+        paint(period, chrome: .period)
         period.widthAnchor.constraint(equalToConstant: BottomWidth.period).isActive = true
         period.isHidden = emojiOn
         period.accessibilityElementsHidden = emojiOn
