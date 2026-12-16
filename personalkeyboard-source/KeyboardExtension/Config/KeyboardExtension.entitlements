@@ -5,6 +5,10 @@
   <key>com.apple.security.application-groups</key>
   <array>
     <string>group.Mark1</string>
+    <string>group.Mark4</string>
+    <string>group.Mark5</string>
+    <string>group.Mark6</string>
+    <string>group.Mark7</string>
   </array>
 </dict>
 </plist>

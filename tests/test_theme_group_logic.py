@@ -64,3 +64,15 @@ def test_both_sides_try_all_groups_mark1_first():
     assert "for name in accessibleGroups" in ext  # reads/writes every reachable group
     assert "candidate.epoch > best!.epoch" in ext  # newest wins, ties keep earliest
     assert "themeKey { return resolvedThemeId() }" in ext  # theme never cached (#177)
+
+
+def test_entitlements_carry_profile_granted_groups():
+    # Owner's signed IPA: provision grants Mark1/4/5/6/7 but the signer
+    # embedded NO application-groups, so no container existed at all.
+    # Listing the granted groups in both entitlements files lets the
+    # signer activate them in app and extension alike.
+    for rel in ("App/Config/PersonalKeyboard.entitlements",
+                "KeyboardExtension/Config/KeyboardExtension.entitlements"):
+        text = (SRC / rel).read_text()
+        for i in (1, 4, 5, 6, 7):
+            assert f"<string>group.Mark{i}</string>" in text, rel
