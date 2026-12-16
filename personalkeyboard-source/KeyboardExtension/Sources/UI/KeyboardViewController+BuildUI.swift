@@ -17,7 +17,7 @@ final class KeyButton: UIButton {
             UIView.animate(
                 withDuration: reduceMotion ? 0.08 : 0.28,
                 delay: 0,
-                usingSpringWithDamping: reduceMotion ? 1.0 : 0.8,
+                usingSpringWithDamping: 1.0, // tap carries no momentum: no bounce (Apple §4)
                 initialSpringVelocity: 0,
                 options: [.beginFromCurrentState, .allowUserInteraction]
             ) {
@@ -136,6 +136,17 @@ extension KeyboardViewController {
         label.layoutMargins = UIEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
         label.isUserInteractionEnabled = false
         noticeLabel = label
+        // Materialize like a real surface, not a hard pop; cross-fade only
+        // under Reduce Motion (Apple §12/§14). Transform/alpha only.
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        label.alpha = 0
+        label.transform = reduceMotion ? .identity : CGAffineTransform(scaleX: 0.96, y: 0.96)
+        UIView.animate(withDuration: reduceMotion ? 0.15 : 0.3, delay: 0,
+                       usingSpringWithDamping: 1.0, initialSpringVelocity: 0,
+                       options: [.beginFromCurrentState, .allowUserInteraction]) {
+            label.alpha = 1
+            label.transform = .identity
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { [weak self, weak label] in
             label?.removeFromSuperview()
             if self?.noticeLabel === label { self?.noticeLabel = nil }

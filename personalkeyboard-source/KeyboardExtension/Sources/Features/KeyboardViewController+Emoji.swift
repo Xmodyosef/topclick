@@ -211,6 +211,7 @@ extension KeyboardViewController {
         emojiCollection?.setContentOffset(.zero, animated: false)
         emojiCollection?.collectionViewLayout.invalidateLayout()
         emojiCollection?.reloadData()
+        tapHaptic(.move)
     }
 
     @objc func emojiTapped() {
@@ -248,7 +249,7 @@ extension KeyboardViewController {
         guard let host = emojiPager else { return }
         let apply = { host.transform = .identity }
         if animated {
-            UIView.animate(withDuration: 0.22, delay: 0, usingSpringWithDamping: 0.86, initialSpringVelocity: 0.4, options: [.allowUserInteraction]) {
+            UIView.animate(withDuration: 0.22, delay: 0, usingSpringWithDamping: 0.86, initialSpringVelocity: 0.4, options: [.beginFromCurrentState, .allowUserInteraction]) {
                 apply()
             }
         } else {
@@ -284,16 +285,23 @@ extension KeyboardViewController {
                 host.addSubview(snap)
                 emojiSwipeSnapshot = snap
             }
-            var tx = translation.x
+            // Respect the grab point: subtract the 16pt hysteresis so the
+            // page does not jump when tracking starts (Apple §2/§10).
+            var tx = translation.x - (translation.x > 0 ? 16 : -16)
             let atStart = emojiCategoryIndex <= 0
             let atEnd = emojiCategoryIndex >= emojiPack.count - 1
             if (atStart && tx > 0) || (atEnd && tx < 0) {
-                tx = tx * 0.28
+                // Progressive rubber-band resistance, not a hard stop (§9).
+                let overshoot = abs(tx)
+                tx = (tx > 0 ? 1 : -1) * (overshoot * width * 0.55) / (width + 0.55 * overshoot)
             }
             host.transform = CGAffineTransform(translationX: tx, y: 0)
 
         case .ended, .cancelled:
-            let dx = abs(velocity.x) > 280 ? velocity.x : translation.x
+            // Momentum projection: decide from where the flick is going,
+            // not only where the finger lifted (Apple §6).
+            let projected = translation.x + (velocity.x / 1000) * 0.998 / (1 - 0.998) * 0.12
+            let dx = abs(velocity.x) > 280 ? projected : translation.x
             let threshold = min(56, width * 0.18)
             var next = emojiCategoryIndex
             if dx <= -threshold, emojiCategoryIndex < emojiPack.count - 1 {
@@ -315,8 +323,12 @@ extension KeyboardViewController {
 
             if next != emojiCategoryIndex {
                 // Full-width exit, then enter from the opposite side (one reload only).
+                // Velocity handoff: entry spring starts at the finger's speed (§5).
                 let outX: CGFloat = dx < 0 ? -width : width
-                UIView.animate(withDuration: 0.16, delay: 0, options: [.curveEaseIn]) {
+                let reduceMotion = UIAccessibility.isReduceMotionEnabled
+                let handoff = min(max(abs(velocity.x) / max(width, 1), 0.35), 2.0)
+                UIView.animate(withDuration: reduceMotion ? 0.01 : 0.16, delay: 0,
+                               options: [.curveEaseIn, .beginFromCurrentState, .allowUserInteraction]) {
                     host.transform = CGAffineTransform(translationX: outX, y: 0)
                 } completion: { [weak self] _ in
                     guard let self,
@@ -330,8 +342,8 @@ extension KeyboardViewController {
                     self.emojiCollection?.reloadData()
                     self.emojiSwipeSnapshot?.removeFromSuperview()
                     self.emojiSwipeSnapshot = nil
-                    host.transform = CGAffineTransform(translationX: -outX, y: 0)
-                    UIView.animate(withDuration: 0.22, delay: 0, usingSpringWithDamping: 0.9, initialSpringVelocity: 0.35, options: [.curveEaseOut]) {
+                    host.transform = CGAffineTransform(translationX: reduceMotion ? 0 : -outX, y: 0)
+                    UIView.animate(withDuration: reduceMotion ? 0.15 : 0.22, delay: 0, usingSpringWithDamping: 0.9, initialSpringVelocity: handoff, options: [.curveEaseOut, .beginFromCurrentState, .allowUserInteraction]) {
                         host.transform = .identity
                     } completion: { [weak self] _ in
                         guard let self,
@@ -346,7 +358,7 @@ extension KeyboardViewController {
                     }
                 }
             } else {
-                UIView.animate(withDuration: 0.2, delay: 0, usingSpringWithDamping: 0.86, initialSpringVelocity: 0.4, options: [.allowUserInteraction]) {
+                UIView.animate(withDuration: 0.2, delay: 0, usingSpringWithDamping: 0.86, initialSpringVelocity: min(max(abs(velocity.x) / max(width, 1), 0.4), 2.0), options: [.beginFromCurrentState, .allowUserInteraction]) {
                     host.transform = .identity
                 } completion: { _ in
                     finish()

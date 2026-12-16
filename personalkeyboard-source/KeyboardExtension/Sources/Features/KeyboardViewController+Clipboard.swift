@@ -174,10 +174,30 @@ extension KeyboardViewController {
         clipboardPanel = panel
         isClipboardPanelVisible = true
         tapHaptic(.action)
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        panel.alpha = 0
+        panel.transform = reduceMotion ? .identity : CGAffineTransform(scaleX: 0.97, y: 0.97)
+        UIView.animate(withDuration: reduceMotion ? 0.15 : 0.3, delay: 0,
+                       usingSpringWithDamping: 1.0, initialSpringVelocity: 0,
+                       options: [.beginFromCurrentState, .allowUserInteraction]) {
+            panel.alpha = 1
+            panel.transform = .identity
+        }
     }
 
     func hideClipboardPanel() {
-        clipboardPanel?.removeFromSuperview()
+        // Exit along the entry path: same fade/scale, reversed (§7).
+        if let panel = clipboardPanel {
+            let reduceMotion = UIAccessibility.isReduceMotionEnabled
+            UIView.animate(withDuration: reduceMotion ? 0.12 : 0.2, delay: 0,
+                           usingSpringWithDamping: 1.0, initialSpringVelocity: 0,
+                           options: [.beginFromCurrentState, .allowUserInteraction]) {
+                panel.alpha = 0
+                panel.transform = reduceMotion ? .identity : CGAffineTransform(scaleX: 0.97, y: 0.97)
+            } completion: { _ in
+                panel.removeFromSuperview()
+            }
+        }
         clipboardPanel = nil
         isClipboardPanelVisible = false
     }
