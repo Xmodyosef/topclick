@@ -62,35 +62,53 @@ enum ThemeIO {
 
     static func writeThemeFile(_ id: String) {
         guard let url = themeFileURL else { return }
-        try? Data(id.utf8).write(to: url, options: .atomic)
+        let stamp = Date().timeIntervalSince1970
+        try? Data("\(id)|\(stamp)".utf8).write(to: url, options: .atomic)
     }
 
-    static func themeFileValue() -> String? {
+    /// Theme file carries "id|epoch". A legacy plain-id file is epoch 0, so a
+    /// stale file can never outrank a newer suite write (the "theme never
+    /// reaches the keyboard" bug: file-first read a frozen old value forever).
+    static func themeFileValue() -> (id: String, epoch: Double)? {
         guard let url = themeFileURL,
               let data = try? Data(contentsOf: url),
               let text = String(data: data, encoding: .utf8) else { return nil }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
+        guard !trimmed.isEmpty else { return nil }
+        let parts = trimmed.split(separator: "|", maxSplits: 1)
+        if parts.count == 2, let epoch = Double(parts[1]) {
+            return (String(parts[0]), epoch)
+        }
+        return (trimmed, 0)
     }
 
     /// Sideload fallback: app dual-writes naqra.themeId to standard when the group is dead.
     static func string(_ key: String) -> String? {
+        // Theme is never cached: one tiny file read per appearance/Darwin
+        // notice guarantees the keyboard sees the app's latest choice.
+        if key == themeKey { return resolvedThemeId() }
         cacheLock.lock()
         if let cached = stringCache[key] {
             cacheLock.unlock()
             return cached
         }
         cacheLock.unlock()
-        let value: String?
-        if key == themeKey, let file = themeFileValue() {
-            value = file
-        } else {
-            value = suite.string(forKey: key) ?? UserDefaults.standard.string(forKey: key)
-        }
+        let value = suite.string(forKey: key) ?? UserDefaults.standard.string(forKey: key)
         cacheLock.lock()
         stringCache[key] = value
         cacheLock.unlock()
         return value
+    }
+
+    /// Newest writer wins between the theme file and the suite value,
+    /// compared by the epoch both sides stamp on apply.
+    static func resolvedThemeId() -> String? {
+        let file = themeFileValue()
+        let suiteId = suite.string(forKey: themeKey)
+        let suiteEpoch = suite.double(forKey: "themeAppliedAt")
+        if let file, file.epoch >= suiteEpoch { return file.id }
+        if let suiteId { return suiteId }
+        return file?.id
     }
 
     static func bool(_ key: String) -> Bool? {
