@@ -37,9 +37,12 @@ extension KeyboardViewController {
             fg = palette.text
         }
         let glass = palette.keyGradientTop != nil
+        // Accent glyph only when it actually reads on this key; some legacy
+        // accents are pale, then the text color carries the icon.
+        let actionInk = contrast(palette.accent, bg) >= 2.4 ? palette.accent : palette.text
         b.backgroundColor = bg
-        b.setTitleColor(glass && isAction ? palette.accent : fg, for: .normal)
-        b.tintColor = glass && (isAction || (chrome == .control && b.image(for: .normal) != nil)) ? palette.accent : fg
+        b.setTitleColor(glass && isAction ? actionInk : fg, for: .normal)
+        b.tintColor = glass && (isAction || (chrome == .control && b.image(for: .normal) != nil)) ? actionInk : fg
         b.layer.cornerRadius = glass ? 10 : 8
         b.layer.cornerCurve = .continuous
         b.layer.borderWidth = isAction ? 1.0 : (palette.blurDark ? 0.5 : 0.8)
@@ -67,7 +70,7 @@ extension KeyboardViewController {
             b.layer.borderColor = (palette.border ?? UIColor.white.withAlphaComponent(0.14)).cgColor
             b.layer.borderWidth = 0.5
             b.layer.shadowColor = UIColor.black.cgColor
-            b.layer.shadowOpacity = 0.45
+            b.layer.shadowOpacity = palette.blurDark ? 0.45 : 0.22
             b.layer.shadowOffset = CGSize(width: 0, height: 2)
             b.layer.shadowRadius = 4
             b.layer.shadowPath = UIBezierPath(roundedRect: b.bounds, cornerRadius: 10).cgPath
@@ -125,6 +128,17 @@ extension KeyboardViewController {
             }
         }
         for sub in root.subviews { syncGlassLayers(in: sub) }
+    }
+
+    func contrast(_ a: UIColor, _ b: UIColor) -> CGFloat {
+        func lum(_ c: UIColor) -> CGFloat {
+            var r: CGFloat = 0, g: CGFloat = 0, bl: CGFloat = 0, al: CGFloat = 0
+            c.getRed(&r, green: &g, blue: &bl, alpha: &al)
+            func f(_ x: CGFloat) -> CGFloat { x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+            return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl)
+        }
+        let la = lum(a), lb = lum(b)
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
     }
 
     /// Linear mix of two colors (t = amount of `b`).

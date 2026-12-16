@@ -35,7 +35,9 @@ struct ThemeBoardCanvas: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [theme.key.opacity(0.35), theme.accent.opacity(0.25), Color.black.opacity(0.45)],
+                        colors: theme.background != nil
+                            ? [theme.background!, theme.backgroundEnd ?? theme.background!]
+                            : [theme.key.opacity(0.35), theme.accent.opacity(0.25), Color.black.opacity(0.45)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -54,7 +56,10 @@ struct ThemeBoardCanvas: View {
                     .foregroundStyle(theme.ink)
                     .frame(maxWidth: .infinity)
                     .frame(height: height)
-                    .background(theme.key, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    .background(
+                        LinearGradient(colors: [theme.keyTop ?? theme.key, theme.key],
+                                       startPoint: .top, endPoint: .bottom),
+                        in: RoundedRectangle(cornerRadius: 5, style: .continuous))
             }
         }
     }
