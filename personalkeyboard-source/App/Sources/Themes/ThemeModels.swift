@@ -78,6 +78,23 @@ enum ThemeCatalog {
                          green: Double((v >> 8) & 0xFF) / 255,
                          blue: Double(v & 0xFF) / 255)
         }
+        // Legacy preview = exact legacyPalette formulas (background delta,
+        // proportional gradient lift, accent, ink) so preview == keyboard.
+        if spec.legacy {
+            let delta = dark ? 0.05 : 0.08
+            let lift = dark ? 0.12 : 0.35
+            let bg = Color(red: max(0, r - delta), green: max(0, g - delta), blue: max(0, b - delta))
+            let bgEnd = Color(red: min(1, max(0, r - delta) + 0.04),
+                              green: min(1, max(0, g - delta) + 0.04),
+                              blue: min(1, max(0, b - delta) + 0.05))
+            let top = Color(red: r + (1 - r) * lift, green: g + (1 - g) * lift, blue: b + (1 - b) * lift)
+            let legacyAccent: Color = dark
+                ? Color(red: min(1, r + 0.35), green: min(1, g + 0.30), blue: min(1, b + 0.40))
+                : accent
+            let legacyInk: Color = dark ? Color(white: 0.96) : ink
+            return ThemeSwatch(id: id, title: spec.title, key: key, ink: legacyInk,
+                               accent: legacyAccent, background: bg, backgroundEnd: bgEnd, keyTop: top)
+        }
         return ThemeSwatch(
             id: id,
             title: spec.title,

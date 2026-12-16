@@ -124,6 +124,7 @@ struct ThemesTab: View {
         let theme = ThemeCatalog.swatch(for: "obsidian")
         let active = themeID == "obsidian"
         return Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
             startThemeLoad(theme)
         } label: {
             VStack(alignment: .leading, spacing: 12) {
@@ -180,6 +181,7 @@ struct ThemesTab: View {
         let active = themeID == theme.id
 
         return Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
             startThemeLoad(theme)
         } label: {
             VStack(spacing: 8) {

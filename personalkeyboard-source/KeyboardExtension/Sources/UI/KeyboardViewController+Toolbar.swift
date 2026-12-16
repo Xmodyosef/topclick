@@ -18,11 +18,18 @@ extension KeyboardViewController {
         clip.widthAnchor.constraint(equalToConstant: 42).isActive = true
         s.addArrangedSubview(clip)
 
-        // Suggestions / autocorrect removed: spacer keeps toolbar layout stable.
+        // Suggestions removed: the middle shows the applied theme name so
+        // the row is never an empty strip and theme delivery is visible.
         suggestionButtons = []
-        let spacer = UIView()
+        let spacer = UILabel()
+        let themeId = NaqraPalette.normalizeThemeId(ThemeIO.string("naqra.themeId") ?? "auto")
+        spacer.text = NaqraPalette.titles[themeId] ?? themeId
+        spacer.font = .systemFont(ofSize: 12, weight: .semibold)
+        spacer.textColor = palette.text.withAlphaComponent(0.75)
+        spacer.textAlignment = .center
         spacer.backgroundColor = .clear
         spacer.isUserInteractionEnabled = false
+        spacer.accessibilityLabel = "الثيم المطبّق \(spacer.text ?? "")"
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
         spacer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         s.addArrangedSubview(spacer)

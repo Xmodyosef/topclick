@@ -44,10 +44,12 @@ extension KeyboardViewController {
             bg = palette.key
             fg = palette.text
         }
-        let glass = palette.keyGradientTop != nil
+        // Reduce Transparency: solid keys, no glass gradient (Apple §14).
+        let glass = palette.keyGradientTop != nil && !UIAccessibility.isReduceTransparencyEnabled
+        let increaseContrast = UIAccessibility.isDarkerSystemColorsEnabled
         // Accent glyph only when it actually reads on this key; some legacy
         // accents are pale, then the text color carries the icon.
-        let actionInk = contrast(palette.accent, bg) >= 2.4 ? palette.accent : palette.text
+        let actionInk = contrast(palette.accent, bg) >= 4.5 ? palette.accent : palette.text // 2.4 left toolbar icons invisible on dark legacy themes
         let mainSix: Set<KeyChrome> = [.danger, .enter, .period, .emoji, .language, .symbols]
         b.backgroundColor = bg
         // Main six: ink chosen against the accent fill. Shift/control icons:
@@ -84,7 +86,7 @@ extension KeyboardViewController {
             grad.cornerCurve = .continuous
             grad.frame = b.bounds
             b.layer.borderColor = (palette.border ?? UIColor.white.withAlphaComponent(0.14)).cgColor
-            b.layer.borderWidth = 0.5
+            b.layer.borderWidth = increaseContrast ? 1.0 : 0.5
             b.layer.shadowColor = UIColor.black.cgColor
             b.layer.shadowOpacity = palette.blurDark ? 0.45 : 0.22
             b.layer.shadowOffset = CGSize(width: 0, height: 2)
@@ -110,7 +112,8 @@ extension KeyboardViewController {
     /// Glass treatment for non-key surfaces (clipboard panel, hold bar,
     /// skin-tone bar). No-op unless the palette carries gradient fields.
     func paintGlassSurface(_ v: UIView, corner: CGFloat = 12) {
-        guard let top = palette.keyGradientTop else { return }
+        guard let top = palette.keyGradientTop,
+              !UIAccessibility.isReduceTransparencyEnabled else { return }
         let grad: CAGradientLayer
         if let existing = v.layer.sublayers?.first(where: { $0.name == "naqra.glass" }) as? CAGradientLayer {
             grad = existing

@@ -73,13 +73,17 @@ struct NaqraBackground: View {
 struct NaqraScreenHeader: View {
     let title: String
     let subtitle: String
+    @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 27
+    @ScaledMetric(relativeTo: .subheadline) private var subtitleSize: CGFloat = 13
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.system(size: 27, weight: .bold, design: .rounded))
+                .font(.system(size: titleSize, weight: .bold, design: .rounded))
+                .tracking(-0.5) // large display text: negative tracking (§15)
                 .foregroundStyle(NaqraColors.goldGradient)
             Text(subtitle)
-                .font(.system(size: 13))
+                .font(.system(size: subtitleSize))
+                .tracking(0.2) // small text: slight positive tracking (§15)
                 .foregroundStyle(NaqraColors.textSecondary)
             LinearGradient(colors: [NaqraColors.accent.opacity(0.7), .clear],
                            startPoint: .leading, endPoint: .trailing)
@@ -90,6 +94,8 @@ struct NaqraScreenHeader: View {
 }
 
 struct SettingsCard<Content: View>: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @ScaledMetric(relativeTo: .headline) private var titleSize: CGFloat = 16
     let title: String
     var subtitle: String? = nil
     @ViewBuilder let content: Content
@@ -108,7 +114,8 @@ struct SettingsCard<Content: View>: View {
                     .frame(width: 3, height: 30)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .font(.system(size: titleSize, weight: .semibold, design: .rounded))
+                        .tracking(-0.2)
                         .foregroundStyle(NaqraColors.textPrimary)
                     if let subtitle {
                         Text(subtitle)
@@ -124,7 +131,7 @@ struct SettingsCard<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: NaqraRadius.card, style: .continuous)
-                .fill(.ultraThinMaterial)
+                .fill(reduceTransparency ? AnyShapeStyle(NaqraColors.surface) : AnyShapeStyle(.ultraThinMaterial))
                 .overlay {
                     RoundedRectangle(cornerRadius: NaqraRadius.card, style: .continuous)
                         .fill(LinearGradient(
@@ -148,7 +155,7 @@ struct NaqraPressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(.spring(response: 0.3, dampingFraction: reduceMotion ? 1 : 0.8),
+            .animation(.spring(response: 0.3, dampingFraction: 1), // tap: critically damped, no bounce
                        value: configuration.isPressed)
     }
 }
