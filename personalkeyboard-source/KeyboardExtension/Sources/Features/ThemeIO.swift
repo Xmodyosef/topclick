@@ -1,16 +1,22 @@
 import Foundation
 
 enum ThemeIO {
-    /// Must match a group stamped by the Azor profile (group.Mark1…Mark7).
-    static let group = "group.Mark1"
+    /// Sideload profiles stamp one of group.Mark1…Mark7, possibly a
+    /// different one for the app than for this extension. Try them all,
+    /// Mark1 first, and use every container the signature really grants.
+    static let group = SharedKeyboardData.appGroup
     static let themeKey = "naqra.themeId"
     static let notificationName = "app.personal.PersonalKeyboard.prefs"
-    static var suite: UserDefaults { UserDefaults(suiteName: group) ?? .standard }
+    static var accessibleGroups: [String] { SharedKeyboardData.accessibleAppGroups() }
+    static var suite: UserDefaults {
+        accessibleGroups.first.flatMap { UserDefaults(suiteName: $0) } ?? .standard
+    }
 
-    /// Disk copy inside the App Group. UserDefaults caches the suite per process,
-    /// so a keyboard that stays alive keeps reading the old theme until it is killed.
-    static var themeFileURL: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
+    /// Disk copy inside each reachable App Group container. UserDefaults
+    /// caches the suite per process, so a keyboard that stays alive keeps
+    /// reading the old theme until it is killed.
+    static func themeFileURL(for group: String) -> URL? {
+        SharedKeyboardData.containerURL(for: group)?
             .appendingPathComponent("naqra-theme-id.txt")
     }
 
@@ -26,7 +32,9 @@ enum ThemeIO {
     static func flushShared() {
         // Validator forbids UserDefaults.synchronize. Preferences sync reloads the
         // group plist; the theme file is the source the keyboard actually trusts.
-        CFPreferencesAppSynchronize(group as CFString)
+        for name in accessibleGroups {
+            CFPreferencesAppSynchronize(name as CFString)
+        }
     }
 
     /// Sync the shared suite once and drop cached values so the next reads
@@ -51,9 +59,11 @@ enum ThemeIO {
         )
     }
 
-    /// Prefer App Group. Writes stay on the suite only (CI forbids standard.set in the extension).
+    /// Prefer App Group. Writes stay on the suites only (CI forbids standard.set in the extension).
     static func set(_ key: String, value: Any) {
-        suite.set(value, forKey: key)
+        for name in accessibleGroups {
+            UserDefaults(suiteName: name)?.set(value, forKey: key)
+        }
         cacheLock.lock()
         if let text = value as? String { stringCache[key] = text }
         if let flag = value as? Bool { boolCache[key] = flag }
@@ -61,16 +71,18 @@ enum ThemeIO {
     }
 
     static func writeThemeFile(_ id: String) {
-        guard let url = themeFileURL else { return }
         let stamp = Date().timeIntervalSince1970
-        try? Data("\(id)|\(stamp)".utf8).write(to: url, options: .atomic)
+        for name in accessibleGroups {
+            guard let url = themeFileURL(for: name) else { continue }
+            try? Data("\(id)|\(stamp)".utf8).write(to: url, options: .atomic)
+        }
     }
 
     /// Theme file carries "id|epoch". A legacy plain-id file is epoch 0, so a
     /// stale file can never outrank a newer suite write (the "theme never
     /// reaches the keyboard" bug: file-first read a frozen old value forever).
-    static func themeFileValue() -> (id: String, epoch: Double)? {
-        guard let url = themeFileURL,
+    static func themeFileValue(for group: String) -> (id: String, epoch: Double)? {
+        guard let url = themeFileURL(for: group),
               let data = try? Data(contentsOf: url),
               let text = String(data: data, encoding: .utf8) else { return nil }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -93,22 +105,34 @@ enum ThemeIO {
             return cached
         }
         cacheLock.unlock()
-        let value = suite.string(forKey: key) ?? UserDefaults.standard.string(forKey: key)
+        var value: String?
+        for name in accessibleGroups {
+            if let found = UserDefaults(suiteName: name)?.string(forKey: key) { value = found; break }
+        }
+        if value == nil { value = UserDefaults.standard.string(forKey: key) }
         cacheLock.lock()
         stringCache[key] = value
         cacheLock.unlock()
         return value
     }
 
-    /// Newest writer wins between the theme file and the suite value,
-    /// compared by the epoch both sides stamp on apply.
+    /// Newest writer wins across every reachable group, comparing the
+    /// epoch both sides stamp on apply (file and suite per group).
+    /// Ties keep the earliest group, so Mark1 stays the reference.
     static func resolvedThemeId() -> String? {
-        let file = themeFileValue()
-        let suiteId = suite.string(forKey: themeKey)
-        let suiteEpoch = suite.double(forKey: "themeAppliedAt")
-        if let file, file.epoch >= suiteEpoch { return file.id }
-        if let suiteId { return suiteId }
-        return file?.id
+        var best: (id: String, epoch: Double)?
+        for name in accessibleGroups {
+            var candidates: [(id: String, epoch: Double)] = []
+            if let file = themeFileValue(for: name) { candidates.append(file) }
+            if let defaults = UserDefaults(suiteName: name),
+               let suiteId = defaults.string(forKey: themeKey) {
+                candidates.append((suiteId, defaults.double(forKey: "themeAppliedAt")))
+            }
+            for candidate in candidates where best == nil || candidate.epoch > best!.epoch {
+                best = candidate
+            }
+        }
+        return best?.id
     }
 
     static func bool(_ key: String) -> Bool? {
@@ -119,8 +143,15 @@ enum ThemeIO {
         }
         cacheLock.unlock()
         let value: Bool?
-        if suite.object(forKey: key) != nil {
-            value = suite.bool(forKey: key)
+        var groupValue: Bool?
+        for name in accessibleGroups {
+            if let defaults = UserDefaults(suiteName: name), defaults.object(forKey: key) != nil {
+                groupValue = defaults.bool(forKey: key)
+                break
+            }
+        }
+        if let groupValue {
+            value = groupValue
         } else if UserDefaults.standard.object(forKey: key) != nil {
             value = UserDefaults.standard.bool(forKey: key)
         } else {

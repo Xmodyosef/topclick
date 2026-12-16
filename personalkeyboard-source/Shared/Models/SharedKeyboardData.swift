@@ -5,6 +5,22 @@ import Foundation
 /// Wire this file into both targets in project.yml when ready.
 enum SharedKeyboardData {
     static let appGroup = "group.Mark1"
+    /// Sideload signing profiles stamp one of group.Mark1…Mark7, and the
+    /// app and extension may not receive the same one. Both sides try
+    /// every group, Mark1 first, and use whichever containers the
+    /// signature actually grants (containerURL != nil).
+    static let appGroups: [String] = (1...7).map { "group.Mark\($0)" }
+
+    static func containerURL(for group: String) -> URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+    }
+
+    /// Groups this process can really reach. A UserDefaults suite alone
+    /// proves nothing: without the entitlement it silently becomes an
+    /// app-local plist the other side can never see.
+    static func accessibleAppGroups() -> [String] {
+        appGroups.filter { containerURL(for: $0) != nil }
+    }
     static let prefsNotification = "app.personal.PersonalKeyboard.prefs"
 
     enum PrefKey {
@@ -20,8 +36,13 @@ enum SharedKeyboardData {
     static let defaultHoldDelayMs: Double = 320
 
     static func holdDelaySeconds() -> TimeInterval {
-        let suite = UserDefaults(suiteName: appGroup) ?? .standard
-        let ms = suite.object(forKey: PrefKey.holdDelayMs) as? Double ?? defaultHoldDelayMs
+        var ms = defaultHoldDelayMs
+        for group in accessibleAppGroups() {
+            if let value = UserDefaults(suiteName: group)?.object(forKey: PrefKey.holdDelayMs) as? Double {
+                ms = value
+                break
+            }
+        }
         return max(0.20, min(1.50, ms / 1000.0))
     }
 }

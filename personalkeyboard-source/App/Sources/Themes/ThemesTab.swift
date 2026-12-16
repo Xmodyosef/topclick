@@ -256,8 +256,9 @@ struct ThemesTab: View {
             themeTraceLine = ""
             return
         }
-        let suiteRead = UserDefaults(suiteName: ThemeStore.suiteName)?.string(forKey: "naqra.themeId") ?? "-"
-        themeTraceLine = "wrote=\(wrote) | suiteRead=\(suiteRead) | build=\(NaqraBuildStamp.short)"
+        let groups = ThemeStore.accessibleGroups
+        let suiteRead = ThemeStore.string("naqra.themeId") ?? "-"
+        themeTraceLine = "wrote=\(wrote) | suiteRead=\(suiteRead) | groups=\(groups.isEmpty ? "none" : groups.joined(separator: ",")) | build=\(NaqraBuildStamp.short)"
     }
 
     // MARK: Status chrome

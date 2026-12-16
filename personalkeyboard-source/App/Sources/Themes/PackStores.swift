@@ -138,7 +138,9 @@ enum SoundPackStore {
 extension ThemeStore {
     static func stringArray(_ key: String) -> [String]? {
         // Suite first so extension and container agree (connectors review 2026-10-29).
-        if let a = suite.array(forKey: key) as? [String] { return a }
+        for group in accessibleGroups {
+            if let a = UserDefaults(suiteName: group)?.array(forKey: key) as? [String] { return a }
+        }
         if let a = UserDefaults.standard.array(forKey: key) as? [String] { return a }
         return nil
     }

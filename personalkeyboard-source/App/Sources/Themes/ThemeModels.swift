@@ -94,22 +94,31 @@ enum TimeTheme {
 // MARK: - Shared preferences
 
 enum ThemeStore {
-    static let suiteName = "group.Mark1"
+    static let suiteName = SharedKeyboardData.appGroup
     static let notificationName = "app.personal.PersonalKeyboard.prefs"
-    static var suite: UserDefaults { UserDefaults(suiteName: suiteName) ?? .standard }
+    /// Every group container this signature actually grants, Mark1 first.
+    static var accessibleGroups: [String] { SharedKeyboardData.accessibleAppGroups() }
+    static var suite: UserDefaults {
+        accessibleGroups.first.flatMap { UserDefaults(suiteName: $0) } ?? .standard
+    }
 
     static func write(_ key: String, value: Any) {
-        // App Group suite first (extension sync), then standard fallback for sideload.
-        suite.set(value, forKey: key)
+        // Write to every reachable group container (the extension may be
+        // stamped with a different MarkN), then standard as app-local copy.
+        for group in accessibleGroups {
+            UserDefaults(suiteName: group)?.set(value, forKey: key)
+        }
         UserDefaults.standard.set(value, forKey: key)
         // UserDefaults keeps a per-process cache. The file is what a live keyboard reads
         // on the next open, without killing the extension or toggling Full Access.
-        if key == "naqra.themeId", let text = value as? String,
-           let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName) {
+        if key == "naqra.themeId", let text = value as? String {
             // Timestamped so the keyboard can tell a fresh choice from a
             // stale file and never let the old value win.
             let stamp = Date().timeIntervalSince1970
-            try? Data("\(text)|\(stamp)".utf8).write(to: url.appendingPathComponent("naqra-theme-id.txt"), options: .atomic)
+            for group in accessibleGroups {
+                guard let url = SharedKeyboardData.containerURL(for: group) else { continue }
+                try? Data("\(text)|\(stamp)".utf8).write(to: url.appendingPathComponent("naqra-theme-id.txt"), options: .atomic)
+            }
         }
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
@@ -119,7 +128,10 @@ enum ThemeStore {
     }
 
     static func string(_ key: String) -> String? {
-        return suite.string(forKey: key) ?? UserDefaults.standard.string(forKey: key)
+        for group in accessibleGroups {
+            if let value = UserDefaults(suiteName: group)?.string(forKey: key) { return value }
+        }
+        return UserDefaults.standard.string(forKey: key)
     }
 
     static var themeID: String {
@@ -135,33 +147,40 @@ enum ThemeStore {
     }
 
     static func bool(_ key: String) -> Bool? {
-        if suite.object(forKey: key) != nil { return suite.bool(forKey: key) }
+        for group in accessibleGroups {
+            if let defaults = UserDefaults(suiteName: group), defaults.object(forKey: key) != nil {
+                return defaults.bool(forKey: key)
+            }
+        }
         if UserDefaults.standard.object(forKey: key) != nil { return UserDefaults.standard.bool(forKey: key) }
         return nil
     }
 
-    static var groupAlive: Bool {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName) != nil
-    }
+    static var groupAlive: Bool { !accessibleGroups.isEmpty }
 
     /// Read-back proof that a theme choice actually landed where the
     /// keyboard can see it (group file or suite), not only in app-local
     /// standard defaults the extension can never read.
     static func themeDeliveryCheck(_ id: String) -> (delivered: Bool, detail: String) {
-        guard groupAlive else {
-            return (false, "مجموعة group.Mark1 غير متاحة في هذا التوقيع — الثيم لن يصل اللوحة. أعد التوقيع بملف يحمل App Group ‏group.Mark1 وفعّل الوصول الكامل للوحة.")
+        let groups = accessibleGroups
+        guard !groups.isEmpty else {
+            return (false, "لا مجموعة متاحة في هذا التوقيع (جرّبنا group.Mark1 إلى group.Mark7) — الثيم لن يصل اللوحة. أعد التوقيع بملف يحمل App Group من Mark1 إلى Mark7 وفعّل الوصول الكامل للوحة.")
         }
-        let suiteRead = UserDefaults(suiteName: suiteName)?.string(forKey: "naqra.themeId")
-        var fileRead: String?
-        if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName),
-           let data = try? Data(contentsOf: url.appendingPathComponent("naqra-theme-id.txt")),
-           let text = String(data: data, encoding: .utf8) {
-            fileRead = text.split(separator: "|").first.map(String.init)
+        var deliveredGroups: [String] = []
+        for group in groups {
+            let suiteRead = UserDefaults(suiteName: group)?.string(forKey: "naqra.themeId")
+            var fileRead: String?
+            if let url = SharedKeyboardData.containerURL(for: group),
+               let data = try? Data(contentsOf: url.appendingPathComponent("naqra-theme-id.txt")),
+               let text = String(data: data, encoding: .utf8) {
+                fileRead = text.split(separator: "|").first.map(String.init)
+            }
+            if suiteRead == id || fileRead == id { deliveredGroups.append(group) }
         }
-        let ok = suiteRead == id || fileRead == id
+        let ok = !deliveredGroups.isEmpty
         return (ok, ok
-            ? "وصل الثيم «\(id)» لمجموعة group.Mark1 — افتح اللوحة وسيظهر فوراً (يلزم الوصول الكامل)."
-            : "كُتب «\(id)» لكن القراءة الراجعة مختلفة (suite=\(suiteRead ?? "-")، file=\(fileRead ?? "-")) — أعد المحاولة أو أعد التوقيع.")
+            ? "وصل الثيم «\(id)» لمجموعة \(deliveredGroups.joined(separator: "، ")) — افتح اللوحة وسيظهر فوراً (يلزم الوصول الكامل)."
+            : "كُتب «\(id)» لكن القراءة الراجعة من \(groups.joined(separator: "، ")) مختلفة — أعد المحاولة أو أعد التوقيع.")
     }
 
     static func clearClipboardHistory() { write("clipboardHistory", value: "") }
