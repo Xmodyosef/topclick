@@ -59,8 +59,9 @@ extension KeyboardViewController {
         languageKeyButton = lang
         leading.append(lang)
         if showsNextKeyboard {
-            let next = UIButton(type: .system)
-            next.setImage(UIImage(systemName: "globe", withConfiguration: iconConfig), for: .normal)
+            let next = KeyButton(type: .system)
+            next.naqraSymbol = "globe"
+            next.naqraChrome = .language
             paint(next, chrome: .language)
             next.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
             next.accessibilityLabel = "تبديل لوحة المفاتيح"
@@ -87,7 +88,7 @@ extension KeyboardViewController {
         emoji.setContentHuggingPriority(.required, for: .horizontal)
         emoji.accessibilityLabel = "لوحة الرموز التعبيرية"
 
-        let space = control("", #selector(spaceTouchUp), font: 14)
+        let space = control("مسافة", #selector(spaceTouchUp), font: 13)
         space.addTarget(self, action: #selector(spaceTouchDown(_:event:)), for: .touchDown)
         space.addTarget(self, action: #selector(spaceDrag(_:event:)), for: .touchDragInside)
         space.addTarget(self, action: #selector(spaceDrag(_:event:)), for: .touchDragOutside)
@@ -100,7 +101,7 @@ extension KeyboardViewController {
         minimumSpaceConstraint.isActive = true
         space.accessibilityLabel = "مسافة"
 
-        let enter = iconKey("arrow.down.to.line", #selector(enterTapped))
+        let enter = iconKey("return", #selector(enterTapped))
         enter.widthAnchor.constraint(equalToConstant: BottomWidth.enter).isActive = true
         enter.accessibilityLabel = "إدخال سطر جديد"
 

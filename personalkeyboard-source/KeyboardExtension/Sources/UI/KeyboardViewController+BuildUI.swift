@@ -3,6 +3,11 @@ import AudioToolbox
 
 /// A key with a slightly taller hit area, so a light tap still lands.
 final class KeyButton: UIButton {
+    /// SF Symbol this key must always show; kept chrome (toolbar/bottom) is
+    /// reused across page swaps, so the icon is re-asserted on every rebuild
+    /// instead of trusting the one-time setImage at creation.
+    var naqraSymbol: String?
+    var naqraChrome: KeyboardViewController.KeyChrome?
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         bounds.insetBy(dx: -2, dy: -8).contains(point)
     }
@@ -379,6 +384,7 @@ extension KeyboardViewController {
             mountedChromeKey = key
         }
         updateHeightForCurrentSize()
+        refreshChromeIcons(in: view)
         view.setNeedsLayout()
     }
 
@@ -529,6 +535,7 @@ extension KeyboardViewController {
             KeyboardDataLoader.clearEmojiCache()
         }
         mountedChromeKey = surfaceChromeKey()
+        refreshChromeIcons(in: view)
         view.setNeedsLayout()
         view.layoutIfNeeded()
         syncGlassLayers(in: view)

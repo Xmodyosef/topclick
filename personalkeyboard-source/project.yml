@@ -33,8 +33,8 @@ targets:
         ALWAYS_SEARCH_USER_PATHS: NO
         ENABLE_TESTABILITY: YES
         PRODUCT_BUNDLE_IDENTIFIER: app.personal.PersonalKeyboard
-        MARKETING_VERSION: "0.2.13"
-        CURRENT_PROJECT_VERSION: 35
+        MARKETING_VERSION: "0.2.14"
+        CURRENT_PROJECT_VERSION: 36
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: App/Config/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIconMorning
@@ -78,8 +78,8 @@ targets:
         ALWAYS_SEARCH_USER_PATHS: NO
         PRODUCT_BUNDLE_IDENTIFIER: app.personal.PersonalKeyboard.KeyboardExtension
         APPLICATION_EXTENSION_API_ONLY: YES
-        MARKETING_VERSION: "0.2.13"
-        CURRENT_PROJECT_VERSION: 35
+        MARKETING_VERSION: "0.2.14"
+        CURRENT_PROJECT_VERSION: 36
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: KeyboardExtension/Config/Info.plist
         TARGETED_DEVICE_FAMILY: "1,2"

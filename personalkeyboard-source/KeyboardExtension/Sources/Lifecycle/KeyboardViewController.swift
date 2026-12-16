@@ -174,6 +174,7 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
         view.clipsToBounds = false
         syncInputModeSwitchKey()
         updateHeightForCurrentSize()
+        refreshChromeIcons(in: view)
         // Opening the keyboard must show the theme just chosen in the app.
         applyThemeFromGroupIfNeeded()
         // Without Full Access the extension cannot read group.Mark1, so the
@@ -386,7 +387,7 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
         switch name {
         case "translate": return "globe"
         case "doc.on.clipboard": return "doc.on.doc"
-        case "arrow.down.to.line": return "arrow.down"
+        case "return": return "arrow.turn.down.left"
         default: return "circle"
         }
     }

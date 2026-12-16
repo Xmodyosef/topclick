@@ -58,6 +58,16 @@ extension KeyboardViewController {
             : (isAction || (chrome == .control && b.image(for: .normal) != nil) ? actionInk : fg)
         b.setTitleColor(ink, for: .normal)
         b.tintColor = ink
+        // Self-healing icon: template image re-set with the ink every paint,
+        // so a kept-chrome button can never sit with a lost/invisible glyph.
+        if let key = b as? KeyButton, let name = key.naqraSymbol {
+            let symbol = (UIImage(systemName: name, withConfiguration: iconConfig)
+                ?? UIImage(systemName: fallbackSymbol(name), withConfiguration: iconConfig))?
+                .withRenderingMode(.alwaysTemplate)
+            b.setImage(symbol, for: .normal)
+            b.imageView?.tintColor = ink
+            b.imageView?.alpha = 1
+        }
         b.layer.cornerRadius = glass ? 10 : 8
         b.layer.cornerCurve = .continuous
         b.layer.borderWidth = isAction ? 1.0 : (palette.blurDark ? 0.5 : 0.8)
@@ -94,6 +104,9 @@ extension KeyboardViewController {
             b.layer.shadowPath = UIBezierPath(roundedRect: b.bounds, cornerRadius: 10).cgPath
             b.clipsToBounds = false
             b.isOpaque = false
+            // Glass stays behind the glyph: opaque gradient must never cover it.
+            if let imageView = b.imageView { b.bringSubviewToFront(imageView) }
+            if let titleLabel = b.titleLabel { b.bringSubviewToFront(titleLabel) }
         } else {
             b.layer.sublayers?.first(where: { $0.name == "naqra.glass" })?.removeFromSuperlayer()
             b.layer.shadowOpacity = 0
@@ -107,6 +120,15 @@ extension KeyboardViewController {
             b.accessibilityLabel = title
         }
         _ = emphasized
+    }
+
+    /// Re-assert every stored icon in a subtree (kept toolbar/bottom chrome
+    /// survives page swaps; its glyphs must survive with it).
+    func refreshChromeIcons(in root: UIView) {
+        if let key = root as? KeyButton, key.naqraSymbol != nil {
+            paint(key, chrome: key.naqraChrome ?? .control)
+        }
+        for sub in root.subviews { refreshChromeIcons(in: sub) }
     }
 
     /// Glass treatment for non-key surfaces (clipboard panel, hold bar,
@@ -183,13 +205,15 @@ extension KeyboardViewController {
         let resolved: KeyChrome
         if name.contains("shift") {
             resolved = .shift
-        } else if name.contains("arrow.down") {
+        } else if name == "return" || name.contains("arrow.down") {
             resolved = .enter
         } else if name.contains("delete") {
             resolved = .danger
         } else {
             resolved = chrome
         }
+        b.naqraSymbol = name
+        b.naqraChrome = resolved
         paint(b, chrome: resolved, emphasized: name.contains("shift.fill") && isShifted)
         b.addTarget(self, action: a, for: .touchUpInside)
         return b
