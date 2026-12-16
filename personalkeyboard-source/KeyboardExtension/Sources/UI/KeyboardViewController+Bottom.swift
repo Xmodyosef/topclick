@@ -48,7 +48,7 @@ extension KeyboardViewController {
             symbols.accessibilityLabel = "العودة إلى لوحة الحروف"
         } else {
             let font = KeyboardTypography.font(for: symbolsTitle, size: 13, weight: .semibold)
-            symbols.setAttributedTitle(ltrAttributedTitle(symbolsTitle, font: font, color: .white), for: .normal)
+            symbols.setAttributedTitle(ltrAttributedTitle(symbolsTitle, font: font, color: symbols.titleColor(for: .normal) ?? .white), for: .normal)
             symbols.accessibilityLabel = "لوحة الرموز والأرقام"
         }
         symbolsModeButton = symbols
@@ -79,7 +79,7 @@ extension KeyboardViewController {
 
         let emoji = UIButton(type: .system)
         emoji.setTitle("😊", for: .normal)
-        emoji.titleLabel?.font = .systemFont(ofSize: 19)
+        emoji.titleLabel?.font = .systemFont(ofSize: 21)
         paint(emoji, chrome: .emoji)
         emoji.addTarget(self, action: #selector(emojiTapped), for: .touchUpInside)
         emoji.widthAnchor.constraint(equalToConstant: BottomWidth.emoji).isActive = true

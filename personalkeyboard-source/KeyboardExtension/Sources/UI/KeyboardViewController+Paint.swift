@@ -26,12 +26,20 @@ extension KeyboardViewController {
             case .emoji: special = .emoji
             default: special = .symbols
             }
-            // Glass themes: dark key + gold glyph. Accent fill under an accent
-            // glyph made action icons invisible (gold on gold).
-            bg = palette.keyGradientTop != nil
-                ? mix(palette.key, palette.background, t: 0.28)
-                : palette.color(for: special)
-            fg = .white
+            // The six main keys (delete, enter, period, emoji, language,
+            // symbols) carry the theme accent as their fill in every theme,
+            // so they stand apart from letter keys at a glance. Shift keeps
+            // the quieter key surface. Glyph ink is whichever of white/black
+            // reads better on that fill — never accent-on-accent.
+            let mainSix: Set<KeyChrome> = [.danger, .enter, .period, .emoji, .language, .symbols]
+            if mainSix.contains(chrome) {
+                let fill = palette.color(for: special)
+                bg = mix(fill, palette.key, t: 0.15)
+                fg = contrast(.white, bg) >= contrast(.black, bg) ? .white : .black
+            } else {
+                bg = mix(palette.key, palette.background, t: 0.28)
+                fg = palette.text
+            }
         } else {
             bg = palette.key
             fg = palette.text
@@ -40,9 +48,14 @@ extension KeyboardViewController {
         // Accent glyph only when it actually reads on this key; some legacy
         // accents are pale, then the text color carries the icon.
         let actionInk = contrast(palette.accent, bg) >= 2.4 ? palette.accent : palette.text
+        let mainSix: Set<KeyChrome> = [.danger, .enter, .period, .emoji, .language, .symbols]
         b.backgroundColor = bg
-        b.setTitleColor(glass && isAction ? actionInk : fg, for: .normal)
-        b.tintColor = glass && (isAction || (chrome == .control && b.image(for: .normal) != nil)) ? actionInk : fg
+        // Main six: ink chosen against the accent fill. Shift/control icons:
+        // accent glyph when it reads, else text color. Letters: text color.
+        let ink = mainSix.contains(chrome) ? fg
+            : (isAction || (chrome == .control && b.image(for: .normal) != nil) ? actionInk : fg)
+        b.setTitleColor(ink, for: .normal)
+        b.tintColor = ink
         b.layer.cornerRadius = glass ? 10 : 8
         b.layer.cornerCurve = .continuous
         b.layer.borderWidth = isAction ? 1.0 : (palette.blurDark ? 0.5 : 0.8)
@@ -60,7 +73,10 @@ extension KeyboardViewController {
                 grad.name = "naqra.glass"
                 b.layer.insertSublayer(grad, at: 0)
             }
-            let top = chrome == .letter ? palette.keyGradientTop! : mix(palette.keyGradientTop!, palette.background, t: 0.35)
+            let mainSix: Set<KeyChrome> = [.danger, .enter, .period, .emoji, .language, .symbols]
+            let top = mainSix.contains(chrome)
+                ? mix(bg, .white, t: 0.28)
+                : (chrome == .letter ? palette.keyGradientTop! : mix(palette.keyGradientTop!, palette.background, t: 0.35))
             grad.colors = [top.cgColor, bg.cgColor]
             grad.startPoint = CGPoint(x: 0.5, y: 0)
             grad.endPoint = CGPoint(x: 0.5, y: 1)
