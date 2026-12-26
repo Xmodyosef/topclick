@@ -31,4 +31,20 @@ enum KeyboardInputLogic {
         let writingDirectionSign = isArabic ? -1 : 1
         return (delta > 0 ? 1 : -1) * writingDirectionSign
     }
+
+    /// Phase-1 validation for the in-place language retitle: every row of
+    /// the incoming layout must fit the tracked button capacity, with no
+    /// empty row, before any title or hidden flag is touched. A false
+    /// result means zero mutation and the caller remounts the middle.
+    static func surfaceRetitleIsSafe(rowCapacities: [Int], rows: [[String]],
+                                     numberRowCapacity: Int, numberRowTitles: [String]) -> Bool {
+        guard !rows.isEmpty, rowCapacities.count == rows.count else { return false }
+        for (capacity, titles) in zip(rowCapacities, rows) {
+            guard capacity >= titles.count, !titles.isEmpty else { return false }
+        }
+        if !numberRowTitles.isEmpty {
+            guard numberRowCapacity >= numberRowTitles.count else { return false }
+        }
+        return true
+    }
 }

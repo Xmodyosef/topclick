@@ -28,11 +28,12 @@ extension KeyboardViewController {
                 #endif
                 return
             }
-            // Owner device verdict 2026-12-27: the board broke on language
-            // switch. The in-place retitle path mutated titles, hidden spare
-            // keys and Shift inside live fillEqually stacks, with guards that
-            // could fail after partial mutation. Replace the middle rows
-            // deterministically instead; chrome (toolbar/bottom) is kept.
+            // Production contract: language never calls rebuild(). The
+            // hardened in-place retitle runs first (zero new key views);
+            // only a failed phase-1 validation remounts the middle rows,
+            // keeping chrome (toolbar/bottom). Owner device verdict
+            // 2026-12-27: remount alone also broke on switch.
+            if self.applyLanguageSurface() { return }
             if self.page == .letters || self.page == .symbols {
                 #if DEBUG
                 NSLog("[Naqra.Keyboard] language middle remount: %@", String(describing: self.language))

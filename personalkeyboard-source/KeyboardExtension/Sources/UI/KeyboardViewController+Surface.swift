@@ -163,6 +163,64 @@ extension KeyboardViewController {
         return true
     }
 
+    /// Language switch on the letters page: retitle the stable grid in
+    /// place, allocating zero new key views. Two phases — full validation
+    /// with no mutation first, then apply everything or nothing. Any
+    /// guard failing returns false before a single setTitle/isHidden, and
+    /// the caller remounts the middle instead. Owner device verdict
+    /// 2026-12-27: remount also broke on switch, and the old retitle
+    /// broke shape after partial mutation; this is the hardened form.
+    @discardableResult
+    func applyLanguageSurface() -> Bool {
+        let before = LanguageDiagnostics.begin()
+        let themeBefore = themeSignature
+        let chromeBefore = mountedChromeKey
+        if page == .emoji {
+            refreshKeptChromeTitles()
+            view.layoutIfNeeded()
+            LanguageDiagnostics.mark("surface", before: before,
+                note: stabilityNote(themeBefore: themeBefore, chromeBefore: chromeBefore))
+            return true
+        }
+        // Phase 1: validate only — no setTitle / isHidden below this line
+        // until every guard has passed.
+        guard page == .letters, letterGridStable, shiftKeyButton != nil else { return false }
+        let rows = activeLetterLayout()
+        let numberTitles = showNumberRow ? numberRow : []
+        guard KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: letterKeyButtons.map(\.count), rows: rows,
+            numberRowCapacity: numberRowButtons.count, numberRowTitles: numberTitles)
+        else { return false }
+        // Phase 2: mutate — validation guarantees every apply succeeds.
+        if showNumberRow {
+            _ = applyKeyTitles(numberTitles, to: numberRowButtons)
+        }
+        for (index, titles) in rows.enumerated() {
+            _ = applyKeyTitles(titles, to: letterKeyButtons[index])
+        }
+        if let shift = shiftKeyButton {
+            let showShift = language != .arabic
+            shift.isHidden = !showShift
+            shift.accessibilityElementsHidden = !showShift
+            shift.isUserInteractionEnabled = showShift
+            if showShift {
+                shift.accessibilityLabel = "Shift"
+                let name = isShifted ? "shift.fill" : "shift"
+                let symbol = UIImage(systemName: name, withConfiguration: iconConfig)
+                    ?? UIImage(systemName: "shift", withConfiguration: iconConfig)
+                shift.setImage(symbol, for: .normal)
+                paint(shift, chrome: .shift, emphasized: isShifted)
+            }
+        }
+        hideKeyPreview()
+        hideHoldPopup()
+        refreshKeptChromeTitles()
+        view.layoutIfNeeded()
+        LanguageDiagnostics.mark("surface", before: before,
+            note: stabilityNote(themeBefore: themeBefore, chromeBefore: chromeBefore))
+        return true
+    }
+
     /// Toggle shift by rewriting titles on existing keys — no full stack rebuild.
     /// Falls back to a middle remount if the tracked key grid does not match the layout.
     @discardableResult

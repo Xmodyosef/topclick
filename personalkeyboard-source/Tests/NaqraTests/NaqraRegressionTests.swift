@@ -179,6 +179,32 @@ final class KeyboardInputLogicTests: XCTestCase {
         XCTAssertFalse(KeyboardInputLogic.isLanguageSwipe(dx: 0, elapsed: 0.10))
     }
 
+    func testSurfaceRetitleValidationIsAllOrNothing() {
+        // Stable grid capacity 11/11/9 fits Arabic 11/11/9 and English 10/9/7.
+        let caps = [11, 11, 9]
+        let arabic = [Array(repeating: "ض", count: 11), Array(repeating: "ش", count: 11), Array(repeating: "ء", count: 9)]
+        let english = [Array(repeating: "q", count: 10), Array(repeating: "a", count: 9), Array(repeating: "z", count: 7)]
+        let digits = Array(repeating: "1", count: 10)
+        XCTAssertTrue(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: caps, rows: arabic, numberRowCapacity: 10, numberRowTitles: digits))
+        XCTAssertTrue(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: caps, rows: english, numberRowCapacity: 10, numberRowTitles: digits))
+        // Any mismatch rejects the whole retitle before mutation.
+        XCTAssertFalse(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: [11, 11], rows: arabic, numberRowCapacity: 10, numberRowTitles: digits))
+        XCTAssertFalse(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: [11, 11, 8], rows: arabic, numberRowCapacity: 10, numberRowTitles: digits))
+        XCTAssertFalse(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: caps, rows: [[], english[1], english[2]], numberRowCapacity: 10, numberRowTitles: digits))
+        XCTAssertFalse(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: caps, rows: english, numberRowCapacity: 9, numberRowTitles: digits))
+        XCTAssertFalse(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: [], rows: [], numberRowCapacity: 0, numberRowTitles: []))
+        // Number row off: empty titles need no capacity.
+        XCTAssertTrue(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: caps, rows: english, numberRowCapacity: 0, numberRowTitles: []))
+    }
+
     func testTrackpadStepFlipsForArabic() {
         XCTAssertEqual(KeyboardInputLogic.trackpadStep(delta: 8, isArabic: false), 1)
         XCTAssertEqual(KeyboardInputLogic.trackpadStep(delta: -8, isArabic: false), -1)
