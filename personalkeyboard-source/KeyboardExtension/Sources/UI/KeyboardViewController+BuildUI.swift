@@ -269,12 +269,13 @@ extension KeyboardViewController {
         }
     }
 
-    /// Same EN/ع and ؟+# the full bottom build would show, without allocating a new bar.
+    /// Same space language name and ؟+# the full bottom build would show,
+    /// without allocating a new bar.
     func refreshKeptChromeTitles() {
-        if let lang = languageKeyButton {
-            let title = language == .arabic ? "EN" : "ع"
-            lang.setTitle(title, for: .normal)
-            lang.titleLabel?.font = KeyboardTypography.font(for: title, size: language == .arabic ? 14 : 16, weight: .semibold)
+        if let space = spaceKeyButton {
+            let title = language == .arabic ? "العربية" : "English"
+            space.setTitle(title, for: .normal)
+            space.titleLabel?.font = KeyboardTypography.font(for: title, size: 13, weight: .semibold)
         }
         guard page == .letters, let mode = symbolsModeButton else { return }
         let symbolsTitle = language == .arabic ? "؟+#" : "#+="
@@ -293,7 +294,7 @@ extension KeyboardViewController {
             clearMiddle()
         }
         rootStack.spacing = 6
-        languageKeyButton = nil
+        spaceKeyButton = nil
         symbolsModeButton = nil
         if page == .emoji {
             topChrome = nil

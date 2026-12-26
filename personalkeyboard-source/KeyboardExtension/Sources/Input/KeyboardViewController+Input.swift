@@ -6,8 +6,6 @@ import AudioToolbox
 // MARK: - KeyboardViewController + Input (language, shift, delete, space, enter)
 extension KeyboardViewController {
     func saveLanguage() { ThemeIO.set("lastLanguage", value: language == .english ? "en" : "ar") }
-    func resetSpaceTapSequence() { lastSpaceTap = nil }
-
     /// Suggestions and autocorrect are removed. Call sites stay as no-ops.
     func refreshSuggestions() {}
 
@@ -30,14 +28,11 @@ extension KeyboardViewController {
                 #endif
                 return
             }
-            if self.applyLanguageSurface() {
-                #if DEBUG
-                NSLog("[Naqra.Keyboard] language surface retitle: %@", String(describing: self.language))
-                #endif
-                return
-            }
-            // Letters and symbols: replace the middle rows only.
-            // Full chrome rebuild() is intentionally not invoked on this path.
+            // Owner device verdict 2026-12-27: the board broke on language
+            // switch. The in-place retitle path mutated titles, hidden spare
+            // keys and Shift inside live fillEqually stacks, with guards that
+            // could fail after partial mutation. Replace the middle rows
+            // deterministically instead; chrome (toolbar/bottom) is kept.
             if self.page == .letters || self.page == .symbols {
                 #if DEBUG
                 NSLog("[Naqra.Keyboard] language middle remount: %@", String(describing: self.language))
@@ -82,16 +77,12 @@ extension KeyboardViewController {
         scheduleLanguageRebuild()
     }
 
-    @objc func languageTapped() {
-        resetSpaceTapSequence()
-        toggleLanguage()
-        tapHaptic(.action)
+    func announceLanguage() {
         let announce = language == .arabic ? "العربية" : "English"
         UIAccessibility.post(notification: .announcement, argument: announce)
     }
 
     @objc func shiftTapped() {
-        resetSpaceTapSequence()
         isShifted.toggle()
         applyShiftSurface()
         tapHaptic(.action)
@@ -139,6 +130,8 @@ extension KeyboardViewController {
 
     @objc func spaceTouchDown(_ sender: UIButton, event: UIEvent) {
         spaceIsTrackpad = false
+        spaceDidSwitchLanguage = false
+        spaceTouchStartTime = Date()
         if let t = event.allTouches?.first {
             spaceStart = t.location(in: view)
             lastTrackpadX = spaceStart.x
@@ -146,8 +139,21 @@ extension KeyboardViewController {
     }
 
     @objc func spaceDrag(_ sender: UIButton, event: UIEvent) {
-        guard trackpadOn, let t = event.allTouches?.first else { return }
+        guard let t = event.allTouches?.first else { return }
         let p = t.location(in: view)
+        // Quick clear flick on space switches language (Gboard-style), once
+        // per touch. Slow drags stay trackpad caret movement below.
+        if !spaceDidSwitchLanguage, let start = spaceTouchStartTime,
+           KeyboardInputLogic.isLanguageSwipe(dx: p.x - spaceStart.x,
+                                              elapsed: Date().timeIntervalSince(start)) {
+            spaceDidSwitchLanguage = true
+            spaceIsTrackpad = false
+            toggleLanguage(returnToLetters: true)
+            tapHaptic(.action)
+            announceLanguage()
+            return
+        }
+        guard trackpadOn, !spaceDidSwitchLanguage else { return }
         if abs(p.x - spaceStart.x) > 10 { spaceIsTrackpad = true }
         guard spaceIsTrackpad else { return }
         let delta = p.x - lastTrackpadX
@@ -160,18 +166,10 @@ extension KeyboardViewController {
     }
 
     @objc func spaceTouchUp() {
+        spaceTouchStartTime = nil
+        if spaceDidSwitchLanguage { spaceDidSwitchLanguage = false; return }
         if spaceIsTrackpad { spaceIsTrackpad = false; return }
-        let now = Date()
-        let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        if KeyboardInputLogic.isDoubleSpaceSwitch(beforeInput: before, lastSpaceTap: lastSpaceTap, now: now, interval: spaceSwitchInterval) {
-            lastSpaceTap = nil
-            // Drop the space the first tap already inserted — language switch only.
-            textDocumentProxy.deleteBackward()
-            toggleLanguage(returnToLetters: true)
-            tapHaptic()
-            return
-        }
-        lastSpaceTap = now
+        // Double-space is two ordinary spaces (owner order 2026-12-27).
         textDocumentProxy.insertText(" ")
         playSystemClick(.space)
         tapHaptic()

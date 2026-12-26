@@ -170,24 +170,13 @@ final class KeyboardInputLogicTests: XCTestCase {
         XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "hello "), 6)
     }
 
-    func testDoubleSpaceSwitchInsideInterval() {
-        let last = Date(timeIntervalSince1970: 1_000)
-        XCTAssertTrue(KeyboardInputLogic.isDoubleSpaceSwitch(
-            beforeInput: "word ", lastSpaceTap: last,
-            now: last.addingTimeInterval(0.40), interval: 0.40))
-    }
-
-    func testDoubleSpaceSwitchRejectsSlowOrNonSpaceTaps() {
-        let last = Date(timeIntervalSince1970: 1_000)
-        XCTAssertFalse(KeyboardInputLogic.isDoubleSpaceSwitch(
-            beforeInput: "word ", lastSpaceTap: last,
-            now: last.addingTimeInterval(0.41), interval: 0.40))
-        XCTAssertFalse(KeyboardInputLogic.isDoubleSpaceSwitch(
-            beforeInput: "word", lastSpaceTap: last,
-            now: last.addingTimeInterval(0.10), interval: 0.40))
-        XCTAssertFalse(KeyboardInputLogic.isDoubleSpaceSwitch(
-            beforeInput: "word ", lastSpaceTap: nil,
-            now: last, interval: 0.40))
+    func testLanguageSwipeNeedsClearQuickFlick() {
+        XCTAssertTrue(KeyboardInputLogic.isLanguageSwipe(dx: 48, elapsed: 0.35))
+        XCTAssertTrue(KeyboardInputLogic.isLanguageSwipe(dx: -60, elapsed: 0.20))
+        // Short drags are trackpad/typing, slow drags are caret movement.
+        XCTAssertFalse(KeyboardInputLogic.isLanguageSwipe(dx: 47, elapsed: 0.20))
+        XCTAssertFalse(KeyboardInputLogic.isLanguageSwipe(dx: 80, elapsed: 0.36))
+        XCTAssertFalse(KeyboardInputLogic.isLanguageSwipe(dx: 0, elapsed: 0.10))
     }
 
     func testTrackpadStepFlipsForArabic() {

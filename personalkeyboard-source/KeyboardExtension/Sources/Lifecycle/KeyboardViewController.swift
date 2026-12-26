@@ -27,8 +27,8 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
     var heightConstraint: NSLayoutConstraint?
     var deleteTimer: Timer?
     var deleteStartX: CGFloat = 0
-    var lastSpaceTap: Date?
-    let spaceSwitchInterval: TimeInterval = 0.40
+    var spaceTouchStartTime: Date?
+    var spaceDidSwitchLanguage = false
     var spaceStart: CGPoint = .zero
     var spaceIsTrackpad = false
     var lastTrackpadX: CGFloat = 0
@@ -89,7 +89,7 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
     }()
     weak var topChrome: UIView?
     weak var bottomChrome: UIView?
-    weak var languageKeyButton: UIButton?
+    weak var spaceKeyButton: UIButton?
     weak var symbolsModeButton: UIButton?
     /// Both live in the bottom bar. One is hidden so emoji does not allocate a new bar.
     weak var bottomPeriodButton: UIButton?
@@ -232,7 +232,6 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        resetSpaceTapSequence()
         deleteTimer?.invalidate()
         deleteTimer = nil
         holdTimer?.invalidate()
@@ -421,14 +420,12 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
 
     @objc func symbolPageToggled() {
         guard page == .symbols, symbolPages.count > 1 else { return }
-        resetSpaceTapSequence()
         symbolPageIndex = (symbolPageIndex + 1) % symbolPages.count
         rebuild()
         tapHaptic(.action)
     }
 
     @objc func symbolsOrLettersTapped() {
-        resetSpaceTapSequence()
         if page == .emoji {
             page = .letters
             if !swapEmojiSurface() { rebuild() }

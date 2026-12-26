@@ -42,13 +42,9 @@ extension KeyboardViewController {
         if chromeAlive {
             autoreleasepool { clearMiddle() }
             fillMiddle()
-            let langTitle = language == .arabic ? "EN" : "ع"
-            let languageChanged = languageKeyButton?.title(for: .normal) != langTitle
             refreshKeptChromeTitles()
             if page == .letters {
                 refreshSuggestions()
-            } else if languageChanged {
-                refreshKeptChromeTitles()
             }
         } else {
             mountFullSurface()
@@ -105,52 +101,6 @@ extension KeyboardViewController {
                 button.setTitle("", for: .normal)
             }
         }
-        return true
-    }
-
-    /// Language change on the letter page: rewrite the keys already on screen.
-    /// Returns false when the grid is not the stable wide one, so the caller rebuilds.
-    @discardableResult
-    func applyLanguageSurface() -> Bool {
-        let before = LanguageDiagnostics.begin()
-        let themeBefore = themeSignature
-        let chromeBefore = mountedChromeKey
-        if page == .emoji {
-            refreshKeptChromeTitles()
-            view.layoutIfNeeded()
-            LanguageDiagnostics.mark("surface", before: before, note: stabilityNote(themeBefore: themeBefore, chromeBefore: chromeBefore))
-            return true
-        }
-        guard page == .letters, letterGridStable else { return false }
-        if showNumberRow {
-            // Soft: missing number tracking falls through to middle remount, not full chrome.
-            guard !numberRowButtons.isEmpty,
-                  applyKeyTitles(numberRow, to: numberRowButtons) else { return false }
-        }
-        let rows = activeLetterLayout()
-        guard letterKeyButtons.count == rows.count else { return false }
-        for (index, titles) in rows.enumerated() {
-            guard applyKeyTitles(titles, to: letterKeyButtons[index]) else { return false }
-        }
-        guard let shift = shiftKeyButton else { return false }
-        let showShift = language != .arabic
-        shift.isHidden = !showShift
-        shift.accessibilityElementsHidden = !showShift
-        if showShift {
-            shift.accessibilityLabel = "Shift"
-            let name = isShifted ? "shift.fill" : "shift"
-            let symbol = UIImage(systemName: name, withConfiguration: iconConfig)
-                ?? UIImage(systemName: "shift", withConfiguration: iconConfig)
-            shift.setImage(symbol, for: .normal)
-            paint(shift, chrome: .shift, emphasized: isShifted)
-        }
-        hideKeyPreview()
-        hideHoldPopup()
-        refreshKeptChromeTitles()
-        // In-place only; must not allocate a new toolbar on every language flip.
-        refreshSuggestions()
-        view.layoutIfNeeded()
-        LanguageDiagnostics.mark("surface", before: before, note: stabilityNote(themeBefore: themeBefore, chromeBefore: chromeBefore))
         return true
     }
 

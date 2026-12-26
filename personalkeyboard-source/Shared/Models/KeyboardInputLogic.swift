@@ -18,14 +18,11 @@ enum KeyboardInputLogic {
         return max(token.count + 1, 1)
     }
 
-    /// Double-space language switch: the previous tap already inserted a
-    /// space, and this tap lands inside the switch interval.
-    static func isDoubleSpaceSwitch(beforeInput before: String,
-                                    lastSpaceTap: Date?,
-                                    now: Date,
-                                    interval: TimeInterval) -> Bool {
-        guard before.hasSuffix(" "), let lastSpaceTap else { return false }
-        return now.timeIntervalSince(lastSpaceTap) <= interval
+    /// Gboard-style space-bar language swipe: a clear, quick horizontal
+    /// flick. The 48pt distance plus 0.35s window keep fast typing and the
+    /// slow trackpad caret drag from switching by accident.
+    static func isLanguageSwipe(dx: CGFloat, elapsed: TimeInterval) -> Bool {
+        abs(dx) >= 48 && elapsed <= 0.35
     }
 
     /// Caret step for one space-bar trackpad tick. Arabic/RTL flips the
