@@ -78,6 +78,8 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
     var displayedNeedsInputModeSwitchKey: Bool?
     /// Coalesces language changes and lets the current touch event finish before rebuilding.
     var languageRebuildScheduled = false
+    /// Coalesces Darwin preference bursts into a single theme refresh.
+    var prefsWorkItem: DispatchWorkItem?
     /// Page body only. Toolbar and bottom stay when the page shell is unchanged.
     let middleStack: UIStackView = {
         let stack = UIStackView()
@@ -113,7 +115,10 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
         let specials = ["shift", "language", "enter", "delete", "symbols", "period", "emoji"]
             .map { ThemeIO.string("specialKey.\($0)") ?? "" }
             .joined(separator: "|")
-        return "\(base)|\(specials)"
+        let custom = ["customKey", "customText", "customAccent", "customBlurDark"]
+            .map { ThemeIO.string($0) ?? "" }
+            .joined(separator: "|")
+        return "\(base)|\(specials)|\(custom)"
     }
 
     // Arabic letter rows contain 11 / 11 / 9 keys, kept simple and predictable.
@@ -193,7 +198,7 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
         ThemeIO.refresh()
         let sig = themeSignature
         let next = NaqraPalette.current()
-        if sig != appliedThemeId || !paletteMatches(next) {
+        if sig != appliedThemeId {
             appliedThemeId = sig
             palette = next
             let before = LanguageDiagnostics.begin()
@@ -241,6 +246,7 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
         hideKeyPreview()
         hideClipboardPanel()
         TapSoundEngine.shared.clearCache()
+        detachTranslationBridge()
         pendingInserted = false
         discardEmojiIfLeaving()
     }
@@ -450,7 +456,7 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
 
     static func loadFrequent() -> [String] {
         let raw = ThemeIO.string("frequentEmoji") ?? "😀 😂 ❤️ 😍 🔥 👍 🙏 😊 ✨ 😭 👏 💕 🌹 🇾🇪 🎉 😎"
-        return raw.split(separator: " ").map(String.init)
+        return PrefValidation.sanitizedFrequent(raw)
     }
 
     static func catalog() -> [(icon: String, items: [String])] {

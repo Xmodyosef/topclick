@@ -186,3 +186,30 @@ final class KeyboardInputLogicTests: XCTestCase {
         XCTAssertEqual(KeyboardInputLogic.trackpadStep(delta: -8, isArabic: true), 1)
     }
 }
+
+final class PrefValidationTests: XCTestCase {
+    func testUnknownThemeIdFallsBackToAuto() {
+        XCTAssertEqual(PrefValidation.sanitizedThemeId("bogus", known: ["auto", "dark"]), "auto")
+        XCTAssertEqual(PrefValidation.sanitizedThemeId("dark", known: ["auto", "dark"]), "dark")
+    }
+
+    func testColorComponentsClampAndRejectMalformed() {
+        XCTAssertEqual(PrefValidation.clampedColorComponents("2,-1,0.5,1"), [1, 0, 0.5, 1])
+        XCTAssertNil(PrefValidation.clampedColorComponents("1,2,3"))
+        XCTAssertNil(PrefValidation.clampedColorComponents("a,b,c,d"))
+        XCTAssertNil(PrefValidation.clampedColorComponents(""))
+    }
+
+    func testOnlyRealBoolCounts() {
+        XCTAssertEqual(PrefValidation.boolValue(true), true)
+        XCTAssertEqual(PrefValidation.boolValue(false), false)
+        XCTAssertNil(PrefValidation.boolValue("yes"))
+        XCTAssertNil(PrefValidation.boolValue(nil))
+    }
+
+    func testFrequentEmojiCapped() {
+        let raw = (0..<100).map { _ in "😀" }.joined(separator: " ")
+        XCTAssertEqual(PrefValidation.sanitizedFrequent(raw).count, 32)
+        XCTAssertEqual(PrefValidation.sanitizedFrequent("😀  🔥"), ["😀", "🔥"])
+    }
+}
