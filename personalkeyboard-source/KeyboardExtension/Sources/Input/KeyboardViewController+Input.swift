@@ -72,7 +72,7 @@ extension KeyboardViewController {
     func toggleLanguage(returnToLetters: Bool = false) {
         let nextCode = KeyboardInputLogic.toggledLanguageCode(from: language == .arabic ? "ar" : "en")
         language = nextCode == "ar" ? .arabic : .english
-        primaryLanguage = nextCode
+        primaryLanguage = language == .arabic ? "ar" : "en"
         isShifted = false
         symbolPageIndex = 0
         if returnToLetters && page != .emoji {
