@@ -166,7 +166,8 @@ final class KeyboardInputLogicTests: XCTestCase {
     func testWordDeleteNeverDropsBelowOneCharacter() {
         XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: ""), 1)
         XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "a"), 2)
-        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "hello "), 1)
+        // Trailing space: split drops it, so the swipe still takes the word.
+        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "hello "), 6)
     }
 
     func testDoubleSpaceSwitchInsideInterval() {
