@@ -20,10 +20,6 @@ struct NaqraPalette {
     static func current() -> NaqraPalette {
         let raw = ThemeIO.string("naqra.themeId") ?? "auto"
         let id = normalizeThemeId(raw)
-        // DEBUG: confirm App Group / suite delivery of naqra.themeId (remove after phone verify).
-        #if DEBUG
-        print("[NaqraTheme] naqra.themeId raw=\(raw) normalized=\(id) legacy=\(isLegacyTheme(id))")
-        #endif
         if id == "custom" { return solid(customPalette()) }
         if id == "auto" { return preset(TimeTheme.preferredThemeId()) }
         // Every catalog theme is a full palette now (legacy keeps its exact
@@ -64,9 +60,8 @@ static func customPalette() -> NaqraPalette {
     }
 
     static func storedColor(_ key: String) -> UIColor? {
-        guard let raw = ThemeIO.string(key) else { return nil }
-        let p = raw.split(separator: ",").compactMap { Double($0) }
-        guard p.count == 4 else { return nil }
+        guard let raw = ThemeIO.string(key),
+              let p = PrefValidation.clampedColorComponents(raw) else { return nil }
         return UIColor(red: CGFloat(p[0]), green: CGFloat(p[1]), blue: CGFloat(p[2]), alpha: CGFloat(p[3]))
     }
 
@@ -91,7 +86,13 @@ static func customPalette() -> NaqraPalette {
         case "neon": return "forest"
         case "catppuccin_mocha": return "e2"
         case "dracula": return "violet"
-        default: return raw
+        default:
+            let known = Set(SharedThemeCatalog.order)
+                .union(["auto", "custom", "obsidian", "dark", "light", "glass",
+                        "ocean", "cobalt", "violet", "orchid", "hailey", "ember",
+                        "forest", "matrix", "nord", "morning", "evening",
+                        "aurora", "lavender", "sunset", "mint", "rose", "mono"])
+            return PrefValidation.sanitizedThemeId(raw, known: known)
         }
     }
     static func saveBool(_ value: Bool, key: String) { ThemeIO.write(key, value: value) }

@@ -7,7 +7,10 @@ enum ThemeIO {
     static let group = SharedKeyboardData.appGroup
     static let themeKey = "naqra.themeId"
     static let notificationName = "app.personal.PersonalKeyboard.prefs"
-    static var accessibleGroups: [String] { SharedKeyboardData.accessibleAppGroups() }
+    /// Entitlement reachability cannot change while the extension process
+    /// lives (toggling Full Access restarts it), so resolve the groups
+    /// once instead of paying containerURL IPC on every preference read.
+    static let accessibleGroups: [String] = SharedKeyboardData.accessibleAppGroups()
     static var suite: UserDefaults {
         accessibleGroups.first.flatMap { UserDefaults(suiteName: $0) } ?? .standard
     }
@@ -66,7 +69,7 @@ enum ThemeIO {
         }
         cacheLock.lock()
         if let text = value as? String { stringCache[key] = text }
-        if let flag = value as? Bool { boolCache[key] = flag }
+        if let flag = PrefValidation.boolValue(value) { boolCache[key] = flag }
         cacheLock.unlock()
     }
 
@@ -110,6 +113,8 @@ enum ThemeIO {
             if let found = UserDefaults(suiteName: name)?.string(forKey: key) { value = found; break }
         }
         if value == nil { value = UserDefaults.standard.string(forKey: key) }
+        // A bloated shared value must not inflate the extension.
+        if let v = value, v.count > 200_000 { value = nil }
         cacheLock.lock()
         stringCache[key] = value
         cacheLock.unlock()
@@ -145,17 +150,16 @@ enum ThemeIO {
         let value: Bool?
         var groupValue: Bool?
         for name in accessibleGroups {
-            if let defaults = UserDefaults(suiteName: name), defaults.object(forKey: key) != nil {
-                groupValue = defaults.bool(forKey: key)
+            if let defaults = UserDefaults(suiteName: name),
+               let flag = PrefValidation.boolValue(defaults.object(forKey: key)) {
+                groupValue = flag
                 break
             }
         }
         if let groupValue {
             value = groupValue
-        } else if UserDefaults.standard.object(forKey: key) != nil {
-            value = UserDefaults.standard.bool(forKey: key)
         } else {
-            value = nil
+            value = PrefValidation.boolValue(UserDefaults.standard.object(forKey: key))
         }
         cacheLock.lock()
         boolCache[key] = value

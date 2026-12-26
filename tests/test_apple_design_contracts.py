@@ -4,13 +4,13 @@ SRC = Path(__file__).resolve().parents[1] / "personalkeyboard-source"
 def read(rel): return (SRC / rel).read_text(encoding="utf-8")
 
 def test_tap_spring_critically_damped_no_bounce():
-    build = read("KeyboardExtension/Sources/UI/KeyboardViewController+BuildUI.swift")
+    build = read("KeyboardExtension/Sources/UI/KeyButton.swift")
     assert "usingSpringWithDamping: 1.0, // tap carries no momentum" in build
     design = read("App/Sources/Themes/NaqraDesign.swift")
     assert "dampingFraction: 1)" in design
 
 def test_press_feedback_on_touch_down_interruptible():
-    build = read("KeyboardExtension/Sources/UI/KeyboardViewController+BuildUI.swift")
+    build = read("KeyboardExtension/Sources/UI/KeyButton.swift")
     assert "override var isHighlighted" in build
     assert ".beginFromCurrentState, .allowUserInteraction" in build
 
@@ -61,5 +61,5 @@ def test_toolbar_icons_readable_and_row_not_empty():
     assert "الثيم المطبّق" in toolbar
 
 def test_page_swap_forces_layout_and_glass_sync():
-    build = read("KeyboardExtension/Sources/UI/KeyboardViewController+BuildUI.swift")
+    build = read("KeyboardExtension/Sources/UI/KeyboardViewController+Surface.swift")
     assert "view.layoutIfNeeded()\n        syncGlassLayers(in: view)" in build

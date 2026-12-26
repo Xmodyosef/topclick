@@ -295,7 +295,7 @@ def main() -> None:
     bottom_src = (ext_dir / 'UI/KeyboardViewController+Bottom.swift').read_text(encoding='utf-8')
     require('if page == .symbols' not in bottom_src or 'makeDeleteKey' not in bottom_src.split('if page == .symbols')[-1][:80] if 'if page == .symbols' in bottom_src else True, 'symbols does not put delete in bottom')
     require('Delete lives on the last key row' in bottom_src, 'bottom documents delete-on-last-row contract')
-    require('deleteBackward()' in extension and 'spaceSwitchInterval' in extension, 'double-space language drops the prior space')
+    require('isLanguageSwipe' in extension and 'spaceSwitchInterval' not in extension, 'language switch is space swipe only, no double-space')
 
     require('shiftTapped' in extension and 'applyShiftSurface()' in extension, 'shiftTapped uses applyShiftSurface')
     require('emojiPagerHeight()' in extension and 'symbolRowsCount()' in extension, 'unified height helpers present')

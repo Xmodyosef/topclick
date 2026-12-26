@@ -5,9 +5,9 @@
   <key>CFBundleDisplayName</key>
   <string>نقرة</string>
   <key>CFBundleShortVersionString</key>
-  <string>0.2.15</string>
+  <string>0.2.20</string>
   <key>CFBundleVersion</key>
-  <string>37</string>
+  <string>42</string>
   <key>CFBundleIdentifier</key>
   <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
   <key>CFBundleExecutable</key>
