@@ -70,8 +70,9 @@ extension KeyboardViewController {
     }
 
     func toggleLanguage(returnToLetters: Bool = false) {
-        language = language == .arabic ? .english : .arabic
-        primaryLanguage = language == .arabic ? "ar" : "en"
+        let nextCode = KeyboardInputLogic.toggledLanguageCode(from: language == .arabic ? "ar" : "en")
+        language = nextCode == "ar" ? .arabic : .english
+        primaryLanguage = nextCode
         isShifted = false
         symbolPageIndex = 0
         if returnToLetters && page != .emoji {
@@ -125,8 +126,7 @@ extension KeyboardViewController {
         if deleteStartX - x > 28 {
             deleteStartX = x
             let before = textDocumentProxy.documentContextBeforeInput ?? ""
-            let token = String(before.split { $0 == " " || $0 == "\n" }.last ?? "")
-            let n = max(token.count + 1, 1)
+            let n = KeyboardInputLogic.wordDeleteCount(beforeInput: before)
             for _ in 0..<n { textDocumentProxy.deleteBackward() }
         }
     }
@@ -152,9 +152,7 @@ extension KeyboardViewController {
         guard spaceIsTrackpad else { return }
         let delta = p.x - lastTrackpadX
         if abs(delta) >= 8 {
-            // Dynamic sign: Arabic/RTL keyboard flips visual drag vs logical caret offset.
-            let writingDirectionSign = language == .arabic ? -1 : 1
-            let step = (delta > 0 ? 1 : -1) * writingDirectionSign
+            let step = KeyboardInputLogic.trackpadStep(delta: delta, isArabic: language == .arabic)
             textDocumentProxy.adjustTextPosition(byCharacterOffset: step)
             lastTrackpadX = p.x
             tapHaptic(.move)
@@ -165,8 +163,7 @@ extension KeyboardViewController {
         if spaceIsTrackpad { spaceIsTrackpad = false; return }
         let now = Date()
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        let isAfterSpace = before.hasSuffix(" ")
-        if isAfterSpace, let last = lastSpaceTap, now.timeIntervalSince(last) <= spaceSwitchInterval {
+        if KeyboardInputLogic.isDoubleSpaceSwitch(beforeInput: before, lastSpaceTap: lastSpaceTap, now: now, interval: spaceSwitchInterval) {
             lastSpaceTap = nil
             // Drop the space the first tap already inserted — language switch only.
             textDocumentProxy.deleteBackward()

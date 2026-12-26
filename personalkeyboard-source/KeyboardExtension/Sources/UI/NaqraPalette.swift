@@ -20,10 +20,6 @@ struct NaqraPalette {
     static func current() -> NaqraPalette {
         let raw = ThemeIO.string("naqra.themeId") ?? "auto"
         let id = normalizeThemeId(raw)
-        // DEBUG: confirm App Group / suite delivery of naqra.themeId (remove after phone verify).
-        #if DEBUG
-        print("[NaqraTheme] naqra.themeId raw=\(raw) normalized=\(id) legacy=\(isLegacyTheme(id))")
-        #endif
         if id == "custom" { return solid(customPalette()) }
         if id == "auto" { return preset(TimeTheme.preferredThemeId()) }
         // Every catalog theme is a full palette now (legacy keeps its exact

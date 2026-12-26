@@ -287,6 +287,10 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
     var trackpadOn: Bool { ThemeIO.bool("trackpad") ?? true }
     enum Pulse { case key, action, del, move }
     let selectionFeedback = UISelectionFeedbackGenerator()
+    /// One reused, prepared impact generator. Recreated only when the
+    /// haptic level changes — never allocated per key press.
+    var impactFeedback: UIImpactFeedbackGenerator?
+    var impactFeedbackStyle: UIImpactFeedbackGenerator.FeedbackStyle?
 
     var impactStyle: UIImpactFeedbackGenerator.FeedbackStyle {
         switch ThemeIO.string("hapticLevel") ?? "medium" {

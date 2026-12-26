@@ -2,11 +2,12 @@ import SwiftUI
 import Translation
 import UIKit
 import AudioToolbox
-import Combine
+import Observation
 
-final class TranslationBridgeModel: ObservableObject {
-    @Published var sourceText = ""
-    @Published var token = 0
+@Observable
+final class TranslationBridgeModel {
+    var sourceText = ""
+    var token = 0
     var sourceLang = "ar"
     var targetLang = "en"
     var onResult: ((String) -> Void)?
@@ -14,7 +15,7 @@ final class TranslationBridgeModel: ObservableObject {
 }
 
 struct TranslationBridgeView: View {
-    @ObservedObject var model: TranslationBridgeModel
+    var model: TranslationBridgeModel
     var body: some View {
         Group {
             if #available(iOS 18.0, *) {

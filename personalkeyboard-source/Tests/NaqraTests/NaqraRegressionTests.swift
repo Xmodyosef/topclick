@@ -148,3 +148,51 @@ final class KeyboardTypographyTests: XCTestCase {
         XCTAssertEqual(font.pointSize, 26)
     }
 }
+
+final class KeyboardInputLogicTests: XCTestCase {
+    func testLanguageToggleSwitchesBothWays() {
+        XCTAssertEqual(KeyboardInputLogic.toggledLanguageCode(from: "ar"), "en")
+        XCTAssertEqual(KeyboardInputLogic.toggledLanguageCode(from: "en"), "ar")
+        // Unknown codes fall back to the Arabic-first default.
+        XCTAssertEqual(KeyboardInputLogic.toggledLanguageCode(from: ""), "ar")
+    }
+
+    func testWordDeleteRemovesLastWordPlusSeparator() {
+        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "hello world"), 6)
+        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "مرحبا بالعالم"), 8)
+        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "line one\nsecond"), 7)
+    }
+
+    func testWordDeleteNeverDropsBelowOneCharacter() {
+        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: ""), 1)
+        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "a"), 2)
+        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "hello "), 1)
+    }
+
+    func testDoubleSpaceSwitchInsideInterval() {
+        let last = Date(timeIntervalSince1970: 1_000)
+        XCTAssertTrue(KeyboardInputLogic.isDoubleSpaceSwitch(
+            beforeInput: "word ", lastSpaceTap: last,
+            now: last.addingTimeInterval(0.40), interval: 0.40))
+    }
+
+    func testDoubleSpaceSwitchRejectsSlowOrNonSpaceTaps() {
+        let last = Date(timeIntervalSince1970: 1_000)
+        XCTAssertFalse(KeyboardInputLogic.isDoubleSpaceSwitch(
+            beforeInput: "word ", lastSpaceTap: last,
+            now: last.addingTimeInterval(0.41), interval: 0.40))
+        XCTAssertFalse(KeyboardInputLogic.isDoubleSpaceSwitch(
+            beforeInput: "word", lastSpaceTap: last,
+            now: last.addingTimeInterval(0.10), interval: 0.40))
+        XCTAssertFalse(KeyboardInputLogic.isDoubleSpaceSwitch(
+            beforeInput: "word ", lastSpaceTap: nil,
+            now: last, interval: 0.40))
+    }
+
+    func testTrackpadStepFlipsForArabic() {
+        XCTAssertEqual(KeyboardInputLogic.trackpadStep(delta: 8, isArabic: false), 1)
+        XCTAssertEqual(KeyboardInputLogic.trackpadStep(delta: -8, isArabic: false), -1)
+        XCTAssertEqual(KeyboardInputLogic.trackpadStep(delta: 8, isArabic: true), -1)
+        XCTAssertEqual(KeyboardInputLogic.trackpadStep(delta: -8, isArabic: true), 1)
+    }
+}
