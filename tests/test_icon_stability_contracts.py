@@ -17,7 +17,7 @@ def test_icons_self_heal_on_rebuild_swap_and_appear():
     assert "naqraSymbol" in paint and ".alwaysTemplate" in paint
     assert "func refreshChromeIcons" in paint
     assert "bringSubviewToFront(imageView)" in paint
-    build = read("KeyboardExtension/Sources/UI/KeyboardViewController+BuildUI.swift")
+    build = read("KeyboardExtension/Sources/UI/KeyboardViewController+Surface.swift")
     assert build.count("refreshChromeIcons(in: view)") >= 2
     life = read("KeyboardExtension/Sources/Lifecycle/KeyboardViewController.swift")
     assert "refreshChromeIcons(in: view)" in life
