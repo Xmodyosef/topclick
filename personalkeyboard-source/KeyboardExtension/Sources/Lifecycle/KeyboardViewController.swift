@@ -118,7 +118,7 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
         let custom = ["customKey", "customText", "customAccent", "customBlurDark"]
             .map { ThemeIO.string($0) ?? "" }
             .joined(separator: "|")
-        return "\(base)|\(specials)|\(custom)"
+        return PrefValidation.surfaceSignature(theme: "\(base)|\(specials)|\(custom)", showNumberRow: showNumberRow)
     }
 
     // Arabic letter rows contain 11 / 11 / 9 keys, kept simple and predictable.

@@ -178,13 +178,15 @@ enum ThemeStore {
     }
 
     static func bool(_ key: String) -> Bool? {
+        // Strict like the extension: a Bool stored as text/number is
+        // corrupt, not true; caller default applies instead.
         for group in accessibleGroups {
-            if let defaults = UserDefaults(suiteName: group), defaults.object(forKey: key) != nil {
-                return defaults.bool(forKey: key)
+            if let defaults = UserDefaults(suiteName: group),
+               let flag = PrefValidation.boolValue(defaults.object(forKey: key)) {
+                return flag
             }
         }
-        if UserDefaults.standard.object(forKey: key) != nil { return UserDefaults.standard.bool(forKey: key) }
-        return nil
+        return PrefValidation.boolValue(UserDefaults.standard.object(forKey: key))
     }
 
     static var groupAlive: Bool { !accessibleGroups.isEmpty }

@@ -204,7 +204,17 @@ final class PrefValidationTests: XCTestCase {
         XCTAssertEqual(PrefValidation.boolValue(true), true)
         XCTAssertEqual(PrefValidation.boolValue(false), false)
         XCTAssertNil(PrefValidation.boolValue("yes"))
+        XCTAssertNil(PrefValidation.boolValue("1"))
+        XCTAssertNil(PrefValidation.boolValue(NSNumber(value: 1)))
+        XCTAssertNil(PrefValidation.boolValue(NSNumber(value: 0)))
         XCTAssertNil(PrefValidation.boolValue(nil))
+    }
+
+    func testNumberRowToggleChangesSurfaceSignature() {
+        let on = PrefValidation.surfaceSignature(theme: "dark|a|b", showNumberRow: true)
+        let off = PrefValidation.surfaceSignature(theme: "dark|a|b", showNumberRow: false)
+        XCTAssertNotEqual(on, off)
+        XCTAssertEqual(on, PrefValidation.surfaceSignature(theme: "dark|a|b", showNumberRow: true))
     }
 
     func testFrequentEmojiCapped() {

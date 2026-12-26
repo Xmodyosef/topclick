@@ -69,7 +69,7 @@ enum ThemeIO {
         }
         cacheLock.lock()
         if let text = value as? String { stringCache[key] = text }
-        if let flag = value as? Bool { boolCache[key] = flag }
+        if let flag = PrefValidation.boolValue(value) { boolCache[key] = flag }
         cacheLock.unlock()
     }
 

@@ -150,8 +150,16 @@ enum PrefValidation {
     /// corrupt writes are treated as unset (caller default applies).
     static func boolValue(_ object: Any?) -> Bool? {
         guard let object else { return nil }
-        if let flag = object as? Bool { return flag }
-        return nil
+        // NSNumber bridges to Bool in Swift, so a stored 1/"1" would
+        // otherwise pass as true. Only a genuine CFBoolean counts.
+        guard CFGetTypeID(object as CFTypeRef) == CFBooleanGetTypeID() else { return nil }
+        return object as? Bool
+    }
+
+    /// Surface identity for rebuild decisions: toggling the number row
+    /// must change it exactly once, unrelated prefs must not.
+    static func surfaceSignature(theme: String, showNumberRow: Bool) -> String {
+        "\(theme)|numbers:\(showNumberRow ? 1 : 0)"
     }
 
     /// Frequent-emoji list is capped so a bloated stored value cannot
