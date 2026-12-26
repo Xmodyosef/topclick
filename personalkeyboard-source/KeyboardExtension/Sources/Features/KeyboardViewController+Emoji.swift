@@ -202,7 +202,7 @@ extension KeyboardViewController {
 
         switch gesture.state {
         case .began:
-                emojiTransitionGeneration &+= 1
+            emojiTransitionGeneration &+= 1
             closeSkinPicker()
             // Scroll stays on until the finger is clearly horizontal.
 
