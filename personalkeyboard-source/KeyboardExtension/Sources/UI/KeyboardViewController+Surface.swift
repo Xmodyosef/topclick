@@ -222,23 +222,26 @@ extension KeyboardViewController {
     }
 
     /// Toggle shift by rewriting titles on existing keys — no full stack rebuild.
-    /// Falls back to a middle remount if the tracked key grid does not match the layout.
+    /// Phase-1 validates the whole grid; only then titles and the Shift icon change.
+    /// Falls back to a middle remount if the tracked grid is not stable.
     @discardableResult
     func applyShiftSurface() -> Bool {
-        guard page == .letters, letterGridStable else {
+        // Phase 1: validate only
+        guard page == .letters, letterGridStable, shiftKeyButton != nil else {
             remountLetterMiddleForLanguage()
             return false
         }
         let rows = activeLetterLayout()
-        guard letterKeyButtons.count == rows.count else {
+        guard KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: letterKeyButtons.map { $0.count }, rows: rows,
+            numberRowCapacity: 0, numberRowTitles: [])
+        else {
             remountLetterMiddleForLanguage()
             return false
         }
+        // Phase 2: mutate
         for (rowIndex, titles) in rows.enumerated() {
-            guard applyKeyTitles(titles, to: letterKeyButtons[rowIndex]) else {
-                remountLetterMiddleForLanguage()
-                return false
-            }
+            _ = applyKeyTitles(titles, to: letterKeyButtons[rowIndex])
         }
         if let shift = shiftKeyButton {
             let name = isShifted ? "shift.fill" : "shift"

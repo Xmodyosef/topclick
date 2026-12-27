@@ -70,8 +70,11 @@ def audit(source_root: Path) -> dict:
         bool(scheduler)
         and "languageRebuildScheduled" in scheduler
         and "DispatchQueue.main.async" in scheduler
-        and "rebuild()" in scheduler,
-        "The rebuild scheduler should guard duplicate requests and rebuild on the main queue.",
+        and "rebuild()" in scheduler
+        and "applyLanguageSurface()" in scheduler
+        and "remountLetterMiddleForLanguage()" in scheduler,
+        "The language scheduler must coalesce on main, keep rebuild() for the diagnostic mode only, "
+        "and run applyLanguageSurface then remount on the production path.",
     )
     if has_suggestions_fn:
         # Legacy path: suggestions present must reuse one controller-owned checker.

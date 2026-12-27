@@ -216,6 +216,10 @@ extension KeyboardViewController {
     func fillMiddle() {
         switch page {
         case .letters:
+            // Always build the shared-capacity stable grid so language can
+            // retitle in place (surface). Unstable makeRow/makeLastLetterRow
+            // cannot hide spare keys or keep Shift across AR↔EN and forced
+            // remount (~key reallocation) under Full Access.
             letterKeyButtons = []
             numberRowButtons = []
             letterGridStable = false
@@ -223,26 +227,23 @@ extension KeyboardViewController {
                 middleStack.addArrangedSubview(makeTrackedNumberRow())
             }
             let rows = activeLetterLayout()
-            if let caps = sharedLetterCapacity(),
-               caps.count == rows.count,
-               zip(caps, rows).allSatisfy({ $0.0 >= $0.1.count }) {
-                for (i, row) in rows.enumerated() {
-                    if i == rows.count - 1 {
-                        middleStack.addArrangedSubview(makeStableLastLetterRow(capacity: caps[i], titles: row))
-                    } else {
-                        middleStack.addArrangedSubview(makeStableLetterRow(capacity: caps[i], titles: row, rowIdx: i + 1))
-                    }
-                }
-                letterGridStable = shiftKeyButton != nil && letterKeyButtons.count == rows.count
+            let caps: [Int]
+            if let shared = sharedLetterCapacity(),
+               shared.count == rows.count,
+               zip(shared, rows).allSatisfy({ $0.0 >= $0.1.count }) {
+                caps = shared
             } else {
-                for (i, row) in rows.enumerated() {
-                    if i == rows.count - 1 {
-                        middleStack.addArrangedSubview(makeLastLetterRow(row))
-                    } else {
-                        middleStack.addArrangedSubview(makeRow(row, rowIdx: i + 1, trackAsLetters: true))
-                    }
+                // Degraded but still tracked: capacity == this layout's counts.
+                caps = rows.map(\.count)
+            }
+            for (i, row) in rows.enumerated() {
+                if i == rows.count - 1 {
+                    middleStack.addArrangedSubview(makeStableLastLetterRow(capacity: caps[i], titles: row))
+                } else {
+                    middleStack.addArrangedSubview(makeStableLetterRow(capacity: caps[i], titles: row, rowIdx: i + 1))
                 }
             }
+            letterGridStable = shiftKeyButton != nil && letterKeyButtons.count == rows.count
         case .symbols:
             let pages = symbolPages
             let pageIdx = min(max(symbolPageIndex, 0), max(pages.count - 1, 0))

@@ -15,7 +15,8 @@ extension KeyboardViewController {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.languageRebuildScheduled = false
-            // One variable: rebuild() instead of in-place retitle. Font path stays as-is.
+            // Diagnostic probe only: full rebuild measures the expensive path.
+            // Shipping language path never reaches here while mode stays "الحالي".
             if LanguageDiagnostics.mode == .rebuild {
                 let before = LanguageDiagnostics.begin()
                 let themeBefore = self.themeSignature

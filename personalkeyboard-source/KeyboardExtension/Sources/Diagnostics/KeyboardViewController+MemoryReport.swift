@@ -74,6 +74,8 @@ extension KeyboardViewController {
     @objc func memoryModeTapped() {
         let next = LanguageDiagnostics.mode.next
         LanguageDiagnostics.mode = next
+        // Fresh counters per path so a rebuild probe is not mixed into الحالي.
+        LanguageDiagnostics.resetCounts()
         reapplyVisibleFonts()
         if let label = memoryPanel?.viewWithTag(7701) as? UILabel {
             label.text = LanguageDiagnostics.report()
@@ -81,7 +83,10 @@ extension KeyboardViewController {
         if let cycle = memoryPanel?.viewWithTag(7702) as? UIButton {
             cycle.setTitle(next.title, for: .normal)
         }
-        showNotice(next.title)
+        let hint = next == .baseline
+            ? "الحالي — surface/remount"
+            : "إعادة بناء — rebuild ثقيل"
+        showNotice(hint)
     }
 
     @objc func memoryResetTapped() {

@@ -56,7 +56,8 @@ enum LanguageDiagnostics {
         let after = footprint()
         if after > peak { peak = after }
         let extra = note.isEmpty ? "" : " \(note)"
-        let line = "\(kind) \(mib(before))→\(mib(after))\(extra)"
+        // Mode at event time (not later when the owner flips the probe).
+        let line = "\(kind) \(mib(before))→\(mib(after)) mode=\(mode.rawValue)\(extra)"
         lastLines.append(line)
         if lastLines.count > 6 { lastLines.removeFirst(lastLines.count - 6) }
         #if DEBUG
