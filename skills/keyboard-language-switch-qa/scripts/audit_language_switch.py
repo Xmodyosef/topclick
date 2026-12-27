@@ -70,11 +70,11 @@ def audit(source_root: Path) -> dict:
         bool(scheduler)
         and "languageRebuildScheduled" in scheduler
         and "DispatchQueue.main.async" in scheduler
-        and "rebuild()" in scheduler
         and "applyLanguageSurface()" in scheduler
-        and "remountLetterMiddleForLanguage()" in scheduler,
-        "The language scheduler must coalesce on main, keep rebuild() for the diagnostic mode only, "
-        "and run applyLanguageSurface then remount on the production path.",
+        and "remountLetterMiddleForLanguage()" in scheduler
+        and "rebuild()" not in scheduler,
+        "Language scheduler must coalesce on main, run surface then remount, "
+        "and must never call full rebuild() (measured +~26 MiB under Full Access).",
     )
     if has_suggestions_fn:
         # Legacy path: suggestions present must reuse one controller-owned checker.

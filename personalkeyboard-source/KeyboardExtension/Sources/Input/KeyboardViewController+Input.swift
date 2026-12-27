@@ -15,25 +15,23 @@ extension KeyboardViewController {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.languageRebuildScheduled = false
-            // Diagnostic probe only: full rebuild measures the expensive path.
-            // Shipping language path never reaches here while mode stays "الحالي".
+            // Language NEVER remounts the full chrome stack. Full chrome
+            // remount under Allow Full Access was measured at +~26 MiB (44→70)
+            // and is what killed the extension (available → ~5–8 MiB).
+            // Diagnostic mode only forces a middle remount so A/B stays safe.
             if LanguageDiagnostics.mode == .rebuild {
-                let before = LanguageDiagnostics.begin()
-                let themeBefore = self.themeSignature
-                let chromeBefore = self.mountedChromeKey
-                self.rebuild()
-                self.view.layoutIfNeeded()
-                LanguageDiagnostics.mark("rebuild", before: before, note: self.stabilityNote(themeBefore: themeBefore, chromeBefore: chromeBefore))
                 #if DEBUG
-                NSLog("[Naqra.Keyboard] language full rebuild: %@", String(describing: self.language))
+                NSLog("[Naqra.Keyboard] language forced remount (probe): %@", String(describing: self.language))
                 #endif
+                if self.page == .letters || self.page == .symbols {
+                    self.remountLetterMiddleForLanguage()
+                } else {
+                    self.refreshKeptChromeTitles()
+                }
                 return
             }
-            // Production contract: language never calls rebuild(). The
-            // hardened in-place retitle runs first (zero new key views);
-            // only a failed phase-1 validation remounts the middle rows,
-            // keeping chrome (toolbar/bottom). Owner device verdict
-            // 2026-12-27: remount alone also broke on switch.
+            // Production (mode الحالي): in-place surface first, remount only
+            // when phase-1 validation fails. Zero new key views on success.
             if self.applyLanguageSurface() { return }
             if self.page == .letters || self.page == .symbols {
                 #if DEBUG

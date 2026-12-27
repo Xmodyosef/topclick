@@ -9,7 +9,8 @@ enum LanguagePathMode: String {
     var title: String {
         switch self {
         case .baseline: return "الحالي"
-        case .rebuild: return "إعادة بناء"
+        // Probe forces middle remount only — never full chrome rebuild.
+        case .rebuild: return "إعادة وسط"
         }
     }
 
