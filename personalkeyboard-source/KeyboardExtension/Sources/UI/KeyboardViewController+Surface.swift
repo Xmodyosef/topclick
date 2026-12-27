@@ -75,15 +75,15 @@ extension KeyboardViewController {
         }
     }
 
-    /// Show `titles` on the leading keys and hide the spare capacity. Hidden stack
-    /// items take no width, so the visible keys match a freshly built row.
+    /// Show `titles` on the leading keys; spare capacity stays in the stack
+    /// invisible (alpha 0) so geometry never changes between languages.
     @discardableResult
     func applyKeyTitles(_ titles: [String], to buttons: [UIButton]) -> Bool {
         guard buttons.count >= titles.count, !titles.isEmpty else { return false }
         let hint = language == .arabic ? "اضغط مطولاً لبدائل وحركات" : "Long press for alternates"
         for (col, title) in titles.enumerated() {
             let button = buttons[col]
-            button.isHidden = false
+            button.alpha = 1
             button.accessibilityElementsHidden = false
             button.isUserInteractionEnabled = true
             if button.title(for: .normal) != title {
@@ -95,7 +95,7 @@ extension KeyboardViewController {
         }
         if buttons.count > titles.count {
             for button in buttons[titles.count...] {
-                button.isHidden = true
+                button.alpha = 0
                 button.accessibilityElementsHidden = true
                 button.isUserInteractionEnabled = false
                 button.setTitle("", for: .normal)
@@ -200,7 +200,7 @@ extension KeyboardViewController {
         }
         if let shift = shiftKeyButton {
             let showShift = language != .arabic
-            shift.isHidden = !showShift
+            shift.alpha = showShift ? 1 : 0
             shift.accessibilityElementsHidden = !showShift
             shift.isUserInteractionEnabled = showShift
             if showShift {
