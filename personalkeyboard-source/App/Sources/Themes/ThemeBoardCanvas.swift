@@ -56,10 +56,11 @@ struct ThemeBoardCanvas: View {
                     .foregroundStyle(theme.ink)
                     .frame(maxWidth: .infinity)
                     .frame(height: height)
-                    .background(
-                        LinearGradient(colors: [theme.keyTop ?? theme.key, theme.key],
-                                       startPoint: .top, endPoint: .bottom),
-                        in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    .background(theme.key, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .stroke(theme.ink.opacity(0.14), lineWidth: 0.5)
+                    )
             }
         }
     }
@@ -82,6 +83,6 @@ struct ThemeBoardCanvas: View {
             .foregroundStyle(theme.ink.opacity(0.85))
             .frame(maxWidth: .infinity)
             .frame(height: 32)
-            .background(theme.key.opacity(0.55), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .background(theme.key, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 }

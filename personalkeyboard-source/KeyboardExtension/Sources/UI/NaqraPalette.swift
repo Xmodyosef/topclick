@@ -20,11 +20,12 @@ struct NaqraPalette {
     static func current() -> NaqraPalette {
         let raw = ThemeIO.string("naqra.themeId") ?? "auto"
         let id = normalizeThemeId(raw)
-        if id == "custom" { return solid(customPalette()) }
-        if id == "auto" { return preset(TimeTheme.preferredThemeId()) }
-        // Every catalog theme is a full palette now (legacy keeps its exact
-        // historical key RGB, presented with gradient/border/shadow).
-        return preset(id)
+        if id == "custom" { return comfortable(solid(customPalette())) }
+        if id == "auto" { return comfortable(preset(TimeTheme.preferredThemeId())) }
+        // Owner order 2026-12-27: every theme light paint, beautiful and
+        // easy on the eyes. Normalize all presets to opaque solid colors
+        // with comfortable contrast; identity hues stay, heavy layers go.
+        return comfortable(preset(id))
     }
 
     static func solid(_ p: NaqraPalette) -> NaqraPalette {
@@ -49,6 +50,49 @@ struct NaqraPalette {
             alpha: 1
         )
         return .init(background: background, key: key, text: p.text, accent: p.accent, blurDark: p.blurDark)
+    }
+
+    /// Light, eye-comfortable normalization for every theme/surface:
+    /// opaque background/key, background derived when a preset was clear,
+    /// soft border, readable ink (contrast >= 4.5 or best of white/black),
+    /// no per-key gradient identity. One background gradient may remain.
+    static func comfortable(_ p: NaqraPalette) -> NaqraPalette {
+        func rgb(_ c: UIColor) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            c.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return (r, g, b, a)
+        }
+        func shift(_ c: UIColor, _ d: CGFloat) -> UIColor {
+            let (r, g, b, _) = rgb(c)
+            return UIColor(red: min(1, max(0, r + d)), green: min(1, max(0, g + d)),
+                           blue: min(1, max(0, b + d)), alpha: 1)
+        }
+        func lum(_ c: UIColor) -> CGFloat {
+            let (r, g, b, _) = rgb(c)
+            func f(_ x: CGFloat) -> CGFloat { x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+            return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+        }
+        func contrast(_ a: UIColor, _ b: UIColor) -> CGFloat {
+            let (la, lb) = (lum(a), lum(b))
+            return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+        }
+        let key = p.key.withAlphaComponent(1)
+        let background: UIColor
+        if rgb(p.background).3 < 0.05 {
+            background = shift(key, p.blurDark ? -0.055 : -0.085)
+        } else {
+            background = p.background.withAlphaComponent(1)
+        }
+        var text = p.text.withAlphaComponent(1)
+        if contrast(text, key) < 4.5 {
+            text = contrast(.white, key) >= contrast(.black, key) ? .white : .black
+        }
+        let borderBase = p.border ?? (p.blurDark ? UIColor.white : UIColor.black)
+        return .init(background: background, key: key, text: text,
+                     accent: p.accent.withAlphaComponent(1), blurDark: p.blurDark,
+                     keyGradientTop: nil,
+                     backgroundGradientEnd: p.backgroundGradientEnd?.withAlphaComponent(1),
+                     border: borderBase.withAlphaComponent(p.blurDark ? 0.20 : 0.16))
     }
 
 static func customPalette() -> NaqraPalette {

@@ -30,7 +30,7 @@ extension KeyboardViewController {
 
         let panel = UIView()
         panel.translatesAutoresizingMaskIntoConstraints = false
-        panel.backgroundColor = palette.keyGradientTop != nil ? palette.key : UIColor(white: 0.07, alpha: 0.94)
+        panel.backgroundColor = palette.background.withAlphaComponent(1)
         paintGlassSurface(panel)
         panel.layer.cornerRadius = 12
         panel.layer.cornerCurve = .continuous
@@ -58,7 +58,7 @@ extension KeyboardViewController {
 
         let title = UILabel()
         title.text = "الحافظة"
-        title.textColor = palette.keyGradientTop != nil ? palette.accent : .white
+        title.textColor = palette.text
         title.font = .systemFont(ofSize: 13, weight: .semibold)
         title.setContentHuggingPriority(.defaultLow, for: .horizontal)
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -81,14 +81,14 @@ extension KeyboardViewController {
             let liveBtn = UIButton(type: .system)
             var liveCfg = UIButton.Configuration.plain()
             liveCfg.title = "حية: \(livePreview)"
-            liveCfg.baseForegroundColor = UIColor(red: 0.55, green: 0.82, blue: 1.0, alpha: 1)
+            liveCfg.baseForegroundColor = palette.accent
             liveCfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
                 var out = incoming
                 out.font = .systemFont(ofSize: 12, weight: .medium)
                 return out
             }
             liveCfg.contentInsets = NSDirectionalEdgeInsets(top: 7, leading: 10, bottom: 7, trailing: 10)
-            liveCfg.background.backgroundColor = UIColor.white.withAlphaComponent(0.08)
+            liveCfg.background.backgroundColor = palette.key.withAlphaComponent(1)
             liveCfg.background.cornerRadius = 8
             liveBtn.configuration = liveCfg
             liveBtn.contentHorizontalAlignment = .leading
@@ -104,14 +104,14 @@ extension KeyboardViewController {
         if !historyEnabled {
             let hint = UILabel()
             hint.text = "فعّل سجل الحافظة من إعدادات نقرة لحفظ العناصر"
-            hint.textColor = UIColor.white.withAlphaComponent(0.72)
+            hint.textColor = palette.text.withAlphaComponent(0.78)
             hint.font = .systemFont(ofSize: 11)
             hint.numberOfLines = 2
             stack.addArrangedSubview(hint)
         } else if items.isEmpty {
             let hint = UILabel()
             hint.text = "لا عناصر محفوظة — انسخ نصًا محددًا أو الصق من الحافظة الحية"
-            hint.textColor = UIColor.white.withAlphaComponent(0.72)
+            hint.textColor = palette.text.withAlphaComponent(0.78)
             hint.font = .systemFont(ofSize: 11)
             hint.numberOfLines = 2
             stack.addArrangedSubview(hint)
@@ -140,14 +140,14 @@ extension KeyboardViewController {
                 let preview = item.count > 56 ? String(item.prefix(56)) + "…" : item
                 var rowCfg = UIButton.Configuration.plain()
                 rowCfg.title = preview
-                rowCfg.baseForegroundColor = .white
+                rowCfg.baseForegroundColor = palette.text
                 rowCfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
                     var out = incoming
                     out.font = .systemFont(ofSize: 13, weight: .medium)
                     return out
                 }
                 rowCfg.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10)
-                rowCfg.background.backgroundColor = UIColor.white.withAlphaComponent(0.10)
+                rowCfg.background.backgroundColor = palette.key.withAlphaComponent(1)
                 rowCfg.background.cornerRadius = 8
                 row.configuration = rowCfg
                 row.contentHorizontalAlignment = .leading
@@ -204,7 +204,7 @@ extension KeyboardViewController {
 
     func makeClipboardActionButton(title: String, action: Selector, destructive: Bool = false) -> UIButton {
         let b = UIButton(type: .system)
-        let color = destructive ? UIColor(red: 1, green: 0.45, blue: 0.45, alpha: 1) : (palette.keyGradientTop != nil ? palette.accent : UIColor.white)
+        let color = destructive ? UIColor(red: 1, green: 0.45, blue: 0.45, alpha: 1) : palette.accent
         var cfg = UIButton.Configuration.plain()
         cfg.title = title
         cfg.baseForegroundColor = color
@@ -214,7 +214,7 @@ extension KeyboardViewController {
             return out
         }
         cfg.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10)
-        cfg.background.backgroundColor = UIColor.white.withAlphaComponent(0.14)
+        cfg.background.backgroundColor = palette.key.withAlphaComponent(1)
         cfg.background.cornerRadius = 8
         b.configuration = cfg
         b.addTarget(self, action: action, for: .touchUpInside)

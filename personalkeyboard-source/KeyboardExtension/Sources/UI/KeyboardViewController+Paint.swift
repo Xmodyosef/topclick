@@ -34,7 +34,7 @@ extension KeyboardViewController {
             let mainSix: Set<KeyChrome> = [.danger, .enter, .period, .emoji, .language, .symbols]
             if mainSix.contains(chrome) {
                 let fill = palette.color(for: special)
-                bg = mix(fill, palette.key, t: 0.15)
+                bg = mix(fill, palette.key, t: 0.28)
                 fg = contrast(.white, bg) >= contrast(.black, bg) ? .white : .black
             } else {
                 bg = mix(palette.key, palette.background, t: 0.28)
@@ -71,7 +71,7 @@ extension KeyboardViewController {
             b.imageView?.tintColor = ink
             b.imageView?.alpha = 1
         }
-        b.layer.cornerRadius = palette.keyGradientTop != nil ? 10 : 8
+        b.layer.cornerRadius = 10
         b.layer.cornerCurve = .continuous
         b.layer.borderWidth = increaseContrast ? 1.0 : 0.5
         b.layer.borderColor = (palette.border ?? UIColor.white.withAlphaComponent(0.14)).cgColor
@@ -102,7 +102,7 @@ extension KeyboardViewController {
     /// skin-tone bar). No-op unless the palette carries gradient fields.
     func paintGlassSurface(_ v: UIView, corner: CGFloat = 12) {
         // Light paint: solid panel, no gradient layer, no shadow.
-        v.backgroundColor = palette.key
+        v.backgroundColor = palette.key.withAlphaComponent(1)
         v.layer.sublayers?.first(where: { $0.name == "naqra.glass" })?.removeFromSuperlayer()
         v.layer.cornerRadius = corner
         v.layer.cornerCurve = .continuous
@@ -119,7 +119,8 @@ extension KeyboardViewController {
         if let grad = root.layer.sublayers?.first(where: { $0.name == "naqra.glass" || $0.name == "naqra.bg" }) {
             grad.frame = root.bounds
             if root is UIButton {
-                root.layer.shadowPath = UIBezierPath(roundedRect: root.bounds, cornerRadius: 10).cgPath
+                root.layer.shadowOpacity = 0
+                root.layer.shadowPath = nil
             }
         }
         for sub in root.subviews { syncGlassLayers(in: sub) }

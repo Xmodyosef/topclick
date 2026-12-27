@@ -96,12 +96,12 @@ extension KeyboardViewController {
         guard let cell = cv.cellForItem(at: indexPath) else { return }
         let host = view!
         let bar = UIView()
-        bar.backgroundColor = palette.key
+        bar.backgroundColor = palette.key.withAlphaComponent(1)
         paintGlassSurface(bar)
         bar.isOpaque = true
         bar.layer.cornerRadius = 12
         bar.layer.cornerCurve = .continuous
-        bar.layer.borderWidth = 1
+        bar.layer.borderWidth = 0.5
         bar.layer.borderColor = palette.accent.withAlphaComponent(0.35).cgColor
         bar.layer.shadowOpacity = 0
         bar.translatesAutoresizingMaskIntoConstraints = true
