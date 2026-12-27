@@ -60,8 +60,8 @@ extension KeyboardViewController {
         refreshSuggestions()
         mountedChromeKey = surfaceChromeKey()
         updateHeightForCurrentSize()
-        view.layoutIfNeeded()
-        LanguageDiagnostics.mark("remount", before: before, note: stabilityNote(themeBefore: themeBefore, chromeBefore: chromeBefore))
+        view.setNeedsLayout()
+        LanguageDiagnostics.markAfterRender("remount", before: before, note: stabilityNote(themeBefore: themeBefore, chromeBefore: chromeBefore))
     }
 
     func toggleLanguage(returnToLetters: Bool = false) {

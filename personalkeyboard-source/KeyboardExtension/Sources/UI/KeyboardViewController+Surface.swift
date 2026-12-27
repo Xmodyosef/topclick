@@ -177,8 +177,8 @@ extension KeyboardViewController {
         let chromeBefore = mountedChromeKey
         if page == .emoji {
             refreshKeptChromeTitles()
-            view.layoutIfNeeded()
-            LanguageDiagnostics.mark("surface", before: before,
+            view.setNeedsLayout()
+            LanguageDiagnostics.markAfterRender("surface", before: before,
                 note: stabilityNote(themeBefore: themeBefore, chromeBefore: chromeBefore))
             return true
         }
@@ -215,8 +215,13 @@ extension KeyboardViewController {
         hideKeyPreview()
         hideHoldPopup()
         refreshKeptChromeTitles()
-        view.layoutIfNeeded()
-        LanguageDiagnostics.mark("surface", before: before,
+        // No forced layoutIfNeeded on the language path: owner measurements
+        // 2026-12-27 showed alternating +25/-25 MiB surface deltas under
+        // Full Access with light paint already proven; forcing a full
+        // layout+render inside the switch spikes the footprint peak.
+        // Let the system lay out in its own cycle.
+        view.setNeedsLayout()
+        LanguageDiagnostics.markAfterRender("surface", before: before,
             note: stabilityNote(themeBefore: themeBefore, chromeBefore: chromeBefore))
         return true
     }
