@@ -117,26 +117,24 @@ static func customPalette() -> NaqraPalette {
     }
     static func saveTheme(_ id: String) { ThemeIO.write("naqra.themeId", value: id) }
     static func normalizeThemeId(_ raw: String) -> String {
+        // Fewer calm themes (owner 2026-12-27): kept ids pass through,
+        // removed/legacy saved ids fall to the nearest calm kept theme.
+        let kept: Set<String> = ["auto", "morning", "m5", "m9", "rose",
+                                 "obsidian", "ocean", "mint", "lavender", "mono", "custom"]
+        if kept.contains(raw) { return raw }
         switch raw {
-        case "charcoal","smoke","catppuccin_frappe","catppuccin_macchiato": return "dark"
-        case "teal": return "ocean"
-        case "midnight","midnight_gold","neon_nights","tron","cobalt_night": return "cobalt"
-        case "snow","minimal_light","catppuccin_latte": return "light"
-        case "clear": return "glass"
-        case "matcha": return "m7"
-        case "cotton_candy","candy_shop": return "m12"
-        case "cherry": return "e5"
-        case "cocoa": return "e5"
-        case "neon": return "forest"
-        case "catppuccin_mocha": return "e2"
-        case "dracula": return "violet"
-        default:
-            let known = Set(SharedThemeCatalog.order)
-                .union(["auto", "custom", "obsidian", "dark", "light", "glass",
-                        "ocean", "cobalt", "violet", "orchid", "hailey", "ember",
-                        "forest", "matrix", "nord", "morning", "evening",
-                        "aurora", "lavender", "sunset", "mint", "rose", "mono"])
-            return PrefValidation.sanitizedThemeId(raw, known: known)
+        case "light", "nord", "glass", "snow", "minimal_light", "catppuccin_latte",
+             "m1", "m2", "m3", "m4", "m6", "m13", "m14", "m18": return "morning"
+        case "m7", "m8", "m17", "m20", "forest", "matrix", "aurora", "matcha", "neon": return "mint"
+        case "m10", "cobalt", "dark", "evening", "charcoal", "smoke", "teal",
+             "midnight", "midnight_gold", "neon_nights", "tron", "cobalt_night",
+             "e1", "e2", "e3", "e4", "e9", "e10", "e15", "e16",
+             "catppuccin_frappe", "catppuccin_macchiato", "catppuccin_mocha": return "ocean"
+        case "m11", "violet", "dracula", "e5", "e13", "e19": return "lavender"
+        case "m12", "m19", "orchid", "hailey", "e6", "e14", "e20", "sunset",
+             "cotton_candy", "candy_shop", "cherry", "cocoa": return "rose"
+        case "m15", "m16", "ember", "e7", "e8", "e11", "e12", "e17", "e18": return "mono"
+        default: return "auto"
         }
     }
     static func saveBool(_ value: Bool, key: String) { ThemeIO.write(key, value: value) }
