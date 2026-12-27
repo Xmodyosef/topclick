@@ -44,22 +44,18 @@ extension KeyboardViewController {
             bg = palette.key
             fg = palette.text
         }
-        // Reduce Transparency: solid keys, no glass gradient (Apple §14).
-        let glass = palette.keyGradientTop != nil && !UIAccessibility.isReduceTransparencyEnabled
+        // Light paint (owner order 2026-12-27): solid keys in every theme.
+        // Device measurements showed surface/remount/rebuild all jump ~25 MiB
+        // with per-key gradient+shadow layers under Full Access, alternating
+        // with language direction. No CAGradientLayer, no shadow, opaque keys;
+        // the single surface background gradient stays. Colors/positions same.
         let increaseContrast = UIAccessibility.isDarkerSystemColorsEnabled
-        // Accent glyph only when it actually reads on this key; some legacy
-        // accents are pale, then the text color carries the icon.
-        let actionInk = contrast(palette.accent, bg) >= 4.5 ? palette.accent : palette.text // 2.4 left toolbar icons invisible on dark legacy themes
         let mainSix: Set<KeyChrome> = [.danger, .enter, .period, .emoji, .language, .symbols]
+        let actionInk = contrast(palette.accent, bg) >= 4.5 ? palette.accent : palette.text
         b.backgroundColor = bg
-        // Main six: ink chosen against the accent fill. Shift/control icons:
-        // accent glyph when it reads, else text color. Letters: text color.
         let ink = mainSix.contains(chrome) ? fg
             : (isAction || (chrome == .control && b.image(for: .normal) != nil) ? actionInk : fg)
         b.setTitleColor(ink, for: .normal)
-        // Attributed titles (symbol optical sizing, ؟+#) carry their own
-        // color attribute; re-ink them here or a theme change leaves the
-        // glyph in the previous theme's color.
         if let attributed = b.attributedTitle(for: .normal), attributed.length > 0 {
             let reinked = NSMutableAttributedString(attributedString: attributed)
             reinked.addAttribute(.foregroundColor, value: ink,
@@ -67,8 +63,6 @@ extension KeyboardViewController {
             b.setAttributedTitle(reinked, for: .normal)
         }
         b.tintColor = ink
-        // Self-healing icon: template image re-set with the ink every paint,
-        // so a kept-chrome button can never sit with a lost/invisible glyph.
         if let key = b as? KeyButton, let name = key.naqraSymbol {
             let symbol = (UIImage(systemName: name, withConfiguration: iconConfig)
                 ?? UIImage(systemName: fallbackSymbol(name), withConfiguration: iconConfig))?
@@ -77,51 +71,15 @@ extension KeyboardViewController {
             b.imageView?.tintColor = ink
             b.imageView?.alpha = 1
         }
-        b.layer.cornerRadius = glass ? 10 : 8
+        b.layer.cornerRadius = palette.keyGradientTop != nil ? 10 : 8
         b.layer.cornerCurve = .continuous
-        b.layer.borderWidth = isAction ? 1.0 : (palette.blurDark ? 0.5 : 0.8)
-        b.layer.borderColor = (isAction
-            ? UIColor.white.withAlphaComponent(0.28)
-            : (palette.blurDark ? UIColor.white.withAlphaComponent(0.16) : UIColor.black.withAlphaComponent(0.12))
-        ).cgColor
-        if glass {
-            // Obsidian: one reused gradient layer per key + soft shadow with explicit path.
-            let grad: CAGradientLayer
-            if let existing = b.layer.sublayers?.first(where: { $0.name == "naqra.glass" }) as? CAGradientLayer {
-                grad = existing
-            } else {
-                grad = CAGradientLayer()
-                grad.name = "naqra.glass"
-                b.layer.insertSublayer(grad, at: 0)
-            }
-            let mainSix: Set<KeyChrome> = [.danger, .enter, .period, .emoji, .language, .symbols]
-            let top = mainSix.contains(chrome)
-                ? mix(bg, .white, t: 0.28)
-                : (chrome == .letter ? palette.keyGradientTop! : mix(palette.keyGradientTop!, palette.background, t: 0.35))
-            grad.colors = [top.cgColor, bg.cgColor]
-            grad.startPoint = CGPoint(x: 0.5, y: 0)
-            grad.endPoint = CGPoint(x: 0.5, y: 1)
-            grad.cornerRadius = 10
-            grad.cornerCurve = .continuous
-            grad.frame = b.bounds
-            b.layer.borderColor = (palette.border ?? UIColor.white.withAlphaComponent(0.14)).cgColor
-            b.layer.borderWidth = increaseContrast ? 1.0 : 0.5
-            b.layer.shadowColor = UIColor.black.cgColor
-            b.layer.shadowOpacity = palette.blurDark ? 0.45 : 0.22
-            b.layer.shadowOffset = CGSize(width: 0, height: 2)
-            b.layer.shadowRadius = 4
-            b.layer.shadowPath = UIBezierPath(roundedRect: b.bounds, cornerRadius: 10).cgPath
-            b.clipsToBounds = false
-            b.isOpaque = false
-            // Glass stays behind the glyph: opaque gradient must never cover it.
-            if let imageView = b.imageView { b.bringSubviewToFront(imageView) }
-            if let titleLabel = b.titleLabel { b.bringSubviewToFront(titleLabel) }
-        } else {
-            b.layer.sublayers?.first(where: { $0.name == "naqra.glass" })?.removeFromSuperlayer()
-            b.layer.shadowOpacity = 0
-            b.clipsToBounds = true
-            b.isOpaque = true
-        }
+        b.layer.borderWidth = increaseContrast ? 1.0 : 0.5
+        b.layer.borderColor = (palette.border ?? UIColor.white.withAlphaComponent(0.14)).cgColor
+        b.layer.sublayers?.first(where: { $0.name == "naqra.glass" })?.removeFromSuperlayer()
+        b.layer.shadowOpacity = 0
+        b.layer.shadowPath = nil
+        b.clipsToBounds = true
+        b.isOpaque = true
         b.isAccessibilityElement = true
         b.accessibilityTraits = .button
         if (b.accessibilityLabel == nil || b.accessibilityLabel?.isEmpty == true),
@@ -143,30 +101,17 @@ extension KeyboardViewController {
     /// Glass treatment for non-key surfaces (clipboard panel, hold bar,
     /// skin-tone bar). No-op unless the palette carries gradient fields.
     func paintGlassSurface(_ v: UIView, corner: CGFloat = 12) {
-        guard let top = palette.keyGradientTop,
-              !UIAccessibility.isReduceTransparencyEnabled else { return }
-        let grad: CAGradientLayer
-        if let existing = v.layer.sublayers?.first(where: { $0.name == "naqra.glass" }) as? CAGradientLayer {
-            grad = existing
-        } else {
-            grad = CAGradientLayer()
-            grad.name = "naqra.glass"
-            v.layer.insertSublayer(grad, at: 0)
-        }
-        grad.colors = [top.cgColor, palette.key.cgColor]
-        grad.startPoint = CGPoint(x: 0.5, y: 0)
-        grad.endPoint = CGPoint(x: 0.5, y: 1)
-        grad.cornerRadius = corner
-        grad.cornerCurve = .continuous
-        grad.frame = v.bounds
+        // Light paint: solid panel, no gradient layer, no shadow.
+        v.backgroundColor = palette.key
+        v.layer.sublayers?.first(where: { $0.name == "naqra.glass" })?.removeFromSuperlayer()
         v.layer.cornerRadius = corner
         v.layer.cornerCurve = .continuous
         v.layer.borderWidth = 0.5
         v.layer.borderColor = (palette.border ?? UIColor.white.withAlphaComponent(0.14)).cgColor
-        v.layer.shadowColor = UIColor.black.cgColor
-        v.layer.shadowOpacity = 0.45
-        v.layer.shadowOffset = CGSize(width: 0, height: 2)
-        v.layer.shadowRadius = 4
+        v.layer.shadowOpacity = 0
+        v.layer.shadowPath = nil
+        v.clipsToBounds = true
+        v.isOpaque = true
     }
 
     /// Keep obsidian gradient/shadow geometry matched to laid-out bounds.
