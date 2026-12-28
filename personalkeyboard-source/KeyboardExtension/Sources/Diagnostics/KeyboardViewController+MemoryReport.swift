@@ -74,6 +74,9 @@ extension KeyboardViewController {
     @objc func memoryModeTapped() {
         let next = LanguageDiagnostics.mode.next
         LanguageDiagnostics.mode = next
+        // Do NOT resetCounts here — wiping hid the +26 MiB rebuild spike
+        // (owner saw mode الحالي with empty counters after a rebuild probe).
+        // Events stamp mode= at mark time; use «صفر» for a clean slate.
         reapplyVisibleFonts()
         if let label = memoryPanel?.viewWithTag(7701) as? UILabel {
             label.text = LanguageDiagnostics.report()
@@ -81,7 +84,10 @@ extension KeyboardViewController {
         if let cycle = memoryPanel?.viewWithTag(7702) as? UIButton {
             cycle.setTitle(next.title, for: .normal)
         }
-        showNotice(next.title)
+        let hint = next == .baseline
+            ? "الحالي — surface ثم remount"
+            : "إعادة وسط — remount إجباري (بلا rebuild كامل)"
+        showNotice(hint)
     }
 
     @objc func memoryResetTapped() {

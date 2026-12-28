@@ -170,7 +170,7 @@ extension KeyboardViewController {
         paintGlassSurface(bar, corner: 10)
         bar.layer.cornerRadius = 10
         bar.layer.cornerCurve = .continuous
-        bar.layer.borderWidth = 1
+        bar.layer.borderWidth = 0.5
         bar.layer.borderColor = (palette.blurDark ? UIColor.white.withAlphaComponent(0.22) : UIColor.black.withAlphaComponent(0.14)).cgColor
         bar.isLayoutMarginsRelativeArrangement = true
         bar.layoutMargins = UIEdgeInsets(top: 6, left: 6, bottom: 6, right: 6)
@@ -256,7 +256,7 @@ extension KeyboardViewController {
         label.clipsToBounds = true
         label.layer.cornerRadius = 14
         label.layer.cornerCurve = .continuous
-        label.layer.borderWidth = 1
+        label.layer.borderWidth = 0.5
         keyPreview = label
         return label
     }
@@ -269,8 +269,8 @@ extension KeyboardViewController {
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.62
         label.textColor = palette.text
-        label.backgroundColor = palette.key
-        label.layer.borderColor = (palette.keyGradientTop != nil ? palette.accent.withAlphaComponent(0.45) : (palette.blurDark ? UIColor.white.withAlphaComponent(0.22) : UIColor.black.withAlphaComponent(0.14))).cgColor
+        label.backgroundColor = palette.key.withAlphaComponent(1)
+        label.layer.borderColor = (palette.border ?? (palette.blurDark ? UIColor.white.withAlphaComponent(0.20) : UIColor.black.withAlphaComponent(0.16))).cgColor
         if label.superview !== view {
             view.addSubview(label)
         }

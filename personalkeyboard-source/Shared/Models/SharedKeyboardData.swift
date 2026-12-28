@@ -127,3 +127,46 @@ actor LatestSelectionGate {
         current = UUID()
     }
 }
+
+/// Full-Access hardening: shared preferences are only readable with Full
+/// Access, so every value crossing that boundary is validated here. A
+/// corrupt or unexpected stored value must fall back to a safe default,
+/// never break the keyboard surface.
+enum PrefValidation {
+    /// Unknown theme ids fall back to auto instead of an arbitrary palette.
+    static func sanitizedThemeId(_ raw: String, known: Set<String>) -> String {
+        known.contains(raw) ? raw : "auto"
+    }
+
+    /// "r,g,b,a" with each component finite and clamped to 0...1.
+    /// Returns nil for anything malformed so callers use their default.
+    static func clampedColorComponents(_ raw: String) -> [Double]? {
+        let parts = raw.split(separator: ",").compactMap { Double($0) }
+        guard parts.count == 4, parts.allSatisfy({ $0.isFinite }) else { return nil }
+        return parts.map { min(1, max(0, $0)) }
+    }
+
+    /// Only a real stored Bool counts; strings/numbers from older or
+    /// corrupt writes are treated as unset (caller default applies).
+    static func boolValue(_ object: Any?) -> Bool? {
+        guard let object else { return nil }
+        // NSNumber bridges to Bool in Swift, so a stored 1/"1" would
+        // otherwise pass as true. Only a genuine CFBoolean counts.
+        guard CFGetTypeID(object as CFTypeRef) == CFBooleanGetTypeID() else { return nil }
+        return object as? Bool
+    }
+
+    /// Surface identity for rebuild decisions: toggling the number row
+    /// must change it exactly once, unrelated prefs must not.
+    static func surfaceSignature(theme: String, showNumberRow: Bool) -> String {
+        "\(theme)|numbers:\(showNumberRow ? 1 : 0)"
+    }
+
+    /// Frequent-emoji list is capped so a bloated stored value cannot
+    /// inflate the emoji surface or its memory.
+    static func sanitizedFrequent(_ raw: String) -> [String] {
+        Array(raw.split(separator: " ").map(String.init)
+            .filter { !$0.isEmpty && $0.count <= 16 }
+            .prefix(32))
+    }
+}

@@ -20,15 +20,12 @@ struct NaqraPalette {
     static func current() -> NaqraPalette {
         let raw = ThemeIO.string("naqra.themeId") ?? "auto"
         let id = normalizeThemeId(raw)
-        // DEBUG: confirm App Group / suite delivery of naqra.themeId (remove after phone verify).
-        #if DEBUG
-        print("[NaqraTheme] naqra.themeId raw=\(raw) normalized=\(id) legacy=\(isLegacyTheme(id))")
-        #endif
-        if id == "custom" { return solid(customPalette()) }
-        if id == "auto" { return preset(TimeTheme.preferredThemeId()) }
-        // Every catalog theme is a full palette now (legacy keeps its exact
-        // historical key RGB, presented with gradient/border/shadow).
-        return preset(id)
+        if id == "custom" { return comfortable(solid(customPalette())) }
+        if id == "auto" { return comfortable(preset(TimeTheme.preferredThemeId())) }
+        // Owner order 2026-12-27: every theme light paint, beautiful and
+        // easy on the eyes. Normalize all presets to opaque solid colors
+        // with comfortable contrast; identity hues stay, heavy layers go.
+        return comfortable(preset(id))
     }
 
     static func solid(_ p: NaqraPalette) -> NaqraPalette {
@@ -55,6 +52,49 @@ struct NaqraPalette {
         return .init(background: background, key: key, text: p.text, accent: p.accent, blurDark: p.blurDark)
     }
 
+    /// Light, eye-comfortable normalization for every theme/surface:
+    /// opaque background/key, background derived when a preset was clear,
+    /// soft border, readable ink (contrast >= 4.5 or best of white/black),
+    /// no per-key gradient identity. One background gradient may remain.
+    static func comfortable(_ p: NaqraPalette) -> NaqraPalette {
+        func rgb(_ c: UIColor) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            c.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return (r, g, b, a)
+        }
+        func shift(_ c: UIColor, _ d: CGFloat) -> UIColor {
+            let (r, g, b, _) = rgb(c)
+            return UIColor(red: min(1, max(0, r + d)), green: min(1, max(0, g + d)),
+                           blue: min(1, max(0, b + d)), alpha: 1)
+        }
+        func lum(_ c: UIColor) -> CGFloat {
+            let (r, g, b, _) = rgb(c)
+            func f(_ x: CGFloat) -> CGFloat { x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+            return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+        }
+        func contrast(_ a: UIColor, _ b: UIColor) -> CGFloat {
+            let (la, lb) = (lum(a), lum(b))
+            return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+        }
+        let key = p.key.withAlphaComponent(1)
+        let background: UIColor
+        if rgb(p.background).3 < 0.05 {
+            background = shift(key, p.blurDark ? -0.055 : -0.085)
+        } else {
+            background = p.background.withAlphaComponent(1)
+        }
+        var text = p.text.withAlphaComponent(1)
+        if contrast(text, key) < 4.5 {
+            text = contrast(.white, key) >= contrast(.black, key) ? .white : .black
+        }
+        let borderBase = p.border ?? (p.blurDark ? UIColor.white : UIColor.black)
+        return .init(background: background, key: key, text: text,
+                     accent: p.accent.withAlphaComponent(1), blurDark: p.blurDark,
+                     keyGradientTop: nil,
+                     backgroundGradientEnd: p.backgroundGradientEnd?.withAlphaComponent(1),
+                     border: borderBase.withAlphaComponent(p.blurDark ? 0.20 : 0.16))
+    }
+
 static func customPalette() -> NaqraPalette {
         let key = storedColor("customKey") ?? UIColor(white: 1.0, alpha: 0.16)
         let text = storedColor("customText") ?? UIColor(white: 0.96, alpha: 1)
@@ -64,9 +104,8 @@ static func customPalette() -> NaqraPalette {
     }
 
     static func storedColor(_ key: String) -> UIColor? {
-        guard let raw = ThemeIO.string(key) else { return nil }
-        let p = raw.split(separator: ",").compactMap { Double($0) }
-        guard p.count == 4 else { return nil }
+        guard let raw = ThemeIO.string(key),
+              let p = PrefValidation.clampedColorComponents(raw) else { return nil }
         return UIColor(red: CGFloat(p[0]), green: CGFloat(p[1]), blue: CGFloat(p[2]), alpha: CGFloat(p[3]))
     }
 
@@ -78,20 +117,24 @@ static func customPalette() -> NaqraPalette {
     }
     static func saveTheme(_ id: String) { ThemeIO.write("naqra.themeId", value: id) }
     static func normalizeThemeId(_ raw: String) -> String {
+        // Fewer calm themes (owner 2026-12-27): kept ids pass through,
+        // removed/legacy saved ids fall to the nearest calm kept theme.
+        let kept: Set<String> = ["auto", "morning", "m5", "m9", "rose",
+                                 "obsidian", "ocean", "mint", "lavender", "mono", "custom"]
+        if kept.contains(raw) { return raw }
         switch raw {
-        case "charcoal","smoke","catppuccin_frappe","catppuccin_macchiato": return "dark"
-        case "teal": return "ocean"
-        case "midnight","midnight_gold","neon_nights","tron","cobalt_night": return "cobalt"
-        case "snow","minimal_light","catppuccin_latte": return "light"
-        case "clear": return "glass"
-        case "matcha": return "m7"
-        case "cotton_candy","candy_shop": return "m12"
-        case "cherry": return "e5"
-        case "cocoa": return "e5"
-        case "neon": return "forest"
-        case "catppuccin_mocha": return "e2"
-        case "dracula": return "violet"
-        default: return raw
+        case "light", "nord", "glass", "snow", "minimal_light", "catppuccin_latte",
+             "m1", "m2", "m3", "m4", "m6", "m13", "m14", "m18": return "morning"
+        case "m7", "m8", "m17", "m20", "forest", "matrix", "aurora", "matcha", "neon": return "mint"
+        case "m10", "cobalt", "dark", "evening", "charcoal", "smoke", "teal",
+             "midnight", "midnight_gold", "neon_nights", "tron", "cobalt_night",
+             "e1", "e2", "e3", "e4", "e9", "e10", "e15", "e16",
+             "catppuccin_frappe", "catppuccin_macchiato", "catppuccin_mocha": return "ocean"
+        case "m11", "violet", "dracula", "e5", "e13", "e19": return "lavender"
+        case "m12", "m19", "orchid", "hailey", "e6", "e14", "e20", "sunset",
+             "cotton_candy", "candy_shop", "cherry", "cocoa": return "rose"
+        case "m15", "m16", "ember", "e7", "e8", "e11", "e12", "e17", "e18": return "mono"
+        default: return "auto"
         }
     }
     static func saveBool(_ value: Bool, key: String) { ThemeIO.write(key, value: value) }

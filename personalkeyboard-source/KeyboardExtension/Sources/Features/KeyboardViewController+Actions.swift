@@ -11,7 +11,7 @@ extension KeyboardViewController {
         if page != .emoji { page = .letters }
         let raw = ThemeIO.string("lastLanguage") ?? "ar"
         language = raw == "en" ? .english : .arabic
-        primaryLanguage = language == .arabic ? "ar" : "en"
+        // primaryLanguage stays frozen at the ar identity (see toggleLanguage).
     }
     func listenPrefs() {
         let me = Unmanaged.passUnretained(self).toOpaque()
@@ -22,12 +22,21 @@ extension KeyboardViewController {
                 guard let observer else { return }
                 let vc = Unmanaged<KeyboardViewController>.fromOpaque(observer).takeUnretainedValue()
                 DispatchQueue.main.async {
-                    ThemeIO.refresh()
-                    TapSoundEngine.shared.configure(
-                        enabled: ThemeIO.bool("sounds") ?? false,
-                        choice: ThemeIO.string("soundChoice") ?? "system"
-                    )
-                    vc.applyThemeFromGroupIfNeeded()
+                    // The app writes several keys per change (theme + stamp,
+                    // seven special-key slots); coalesce the burst into one
+                    // refresh/rebuild instead of rebuilding per write.
+                    vc.prefsWorkItem?.cancel()
+                    let work = DispatchWorkItem { [weak vc] in
+                        guard let vc else { return }
+                        ThemeIO.refresh()
+                        TapSoundEngine.shared.configure(
+                            enabled: ThemeIO.bool("sounds") ?? false,
+                            choice: ThemeIO.string("soundChoice") ?? "system"
+                        )
+                        vc.applyThemeFromGroupIfNeeded()
+                    }
+                    vc.prefsWorkItem = work
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
                 }
             },
             "app.personal.PersonalKeyboard.prefs" as CFString,

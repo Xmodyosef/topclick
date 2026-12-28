@@ -49,7 +49,7 @@ def make_caf(path: Path, flags: int = 2, samples: bytes = b"\x00\x00\x01\x00\x02
     return path
 
 
-def make_language_fixture(root: Path, primary_language: bool = True) -> Path:
+def make_language_fixture(root: Path, primary_language: bool = False) -> Path:
     source = root / "personalkeyboard-source"
     input_dir = source / "KeyboardExtension/Sources/Input"
     lifecycle_dir = source / "KeyboardExtension/Sources/Lifecycle"
@@ -63,7 +63,8 @@ def make_language_fixture(root: Path, primary_language: bool = True) -> Path:
         "        DispatchQueue.main.async { [weak self] in\n"
         "            guard let self else { return }\n"
         "            self.languageRebuildScheduled = false\n"
-        "            self.rebuild()\n"
+        "            self.applyLanguageSurface()\n"
+        "            self.remountLetterMiddleForLanguage()\n"
         "        }\n"
         "    }\n"
         "    func toggleLanguage() {\n"
@@ -71,11 +72,11 @@ def make_language_fixture(root: Path, primary_language: bool = True) -> Path:
         + primary +
         "        scheduleLanguageRebuild()\n"
         "    }\n"
-        "    @objc func languageTapped() {\n"
-        "        toggleLanguage()\n"
+        "    @objc func spaceDrag(_ sender: UIButton, event: UIEvent) {\n"
+        "        if KeyboardInputLogic.isLanguageSwipe(dx: 60, elapsed: 0.2) { toggleLanguage() }\n"
         "    }\n"
         "    @objc func spaceTouchUp() {\n"
-        "        if shouldSwitch { textDocumentProxy.deleteBackward(); toggleLanguage() }\n"
+        "        textDocumentProxy.insertText(\" \")\n"
         "    }\n"
         "    func suggestions() -> [String] {\n"
         "        let checker = textChecker\n"
@@ -204,8 +205,9 @@ def test_language_switch_audit_passes_without_suggestions(tmp_path: Path) -> Non
     assert report["finding_count"] == 0
 
 
-def test_language_switch_audit_flags_missing_primary_language_sync(tmp_path: Path) -> None:
-    source = make_language_fixture(tmp_path, primary_language=False)
+def test_language_switch_audit_flags_primary_language_assignment(tmp_path: Path) -> None:
+    """primaryLanguage stays frozen at ar (0.2.27): assigning it is the fault."""
+    source = make_language_fixture(tmp_path, primary_language=True)
     report = language.audit(source)
     codes = {item["code"] for item in report["findings"]}
     assert "LANG001" in codes

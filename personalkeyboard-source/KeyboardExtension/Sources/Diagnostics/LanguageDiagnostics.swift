@@ -1,4 +1,5 @@
 import Darwin
+import QuartzCore
 import UIKit
 
 /// One language-path variable at a time. Default is the current in-place path.
@@ -9,7 +10,8 @@ enum LanguagePathMode: String {
     var title: String {
         switch self {
         case .baseline: return "الحالي"
-        case .rebuild: return "إعادة بناء"
+        // Probe forces middle remount only — never full chrome rebuild.
+        case .rebuild: return "إعادة وسط"
         }
     }
 
@@ -45,7 +47,19 @@ enum LanguageDiagnostics {
         footprint()
     }
 
-    static func mark(_ kind: String, before: UInt64, note: String = "") {
+    /// Mark after the current render transaction commits, so the sample
+    /// reflects the settled surface instead of forcing layout/render
+    /// inside the language switch. Mode is captured at event time.
+    static func markAfterRender(_ kind: String, before: UInt64, note: String = "") {
+        let eventMode = mode
+        CATransaction.begin()
+        CATransaction.setCompletionBlock {
+            mark(kind, before: before, note: note, modeOverride: eventMode)
+        }
+        CATransaction.commit()
+    }
+
+    static func mark(_ kind: String, before: UInt64, note: String = "", modeOverride: LanguagePathMode? = nil) {
         switch kind {
         case "surface": surfaceCount += 1
         case "remount": remountCount += 1
@@ -56,7 +70,8 @@ enum LanguageDiagnostics {
         let after = footprint()
         if after > peak { peak = after }
         let extra = note.isEmpty ? "" : " \(note)"
-        let line = "\(kind) \(mib(before))→\(mib(after))\(extra)"
+        // Mode at event time (not later when the owner flips the probe).
+        let line = "\(kind) \(mib(before))→\(mib(after)) mode=\((modeOverride ?? mode).rawValue)\(extra)"
         lastLines.append(line)
         if lastLines.count > 6 { lastLines.removeFirst(lastLines.count - 6) }
         #if DEBUG

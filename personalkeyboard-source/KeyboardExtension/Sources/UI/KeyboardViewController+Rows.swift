@@ -123,7 +123,10 @@ extension KeyboardViewController {
         return row
     }
 
-    /// Wider of the Arabic and English grids. Spare slots stay hidden and take no width.
+    /// Wider of the Arabic and English grids. Spare slots stay in the stack
+    /// invisible (alpha 0) so row geometry is identical in both languages:
+    /// isHidden spares take no width and every switch redistributed the rows
+    /// (owner measurements 2026-12-27: alternating +25/-25 MiB).
     func makeStableLetterRow(capacity: Int, titles: [String], rowIdx: Int) -> UIView {
         let s = UIStackView()
         s.axis = .horizontal
@@ -135,7 +138,7 @@ extension KeyboardViewController {
             let title = col < titles.count ? titles[col] : ""
             let button = charKey(title, rowIdx: rowIdx)
             let spare = col >= titles.count
-            button.isHidden = spare
+            button.alpha = spare ? 0 : 1
             button.accessibilityElementsHidden = spare
             button.isUserInteractionEnabled = !spare
             s.addArrangedSubview(button)
@@ -158,7 +161,8 @@ extension KeyboardViewController {
         paint(shift, chrome: .shift, emphasized: isShifted)
         shift.accessibilityLabel = language == .arabic ? "حرف كبير" : "Shift"
         let hideShift = language == .arabic
-        shift.isHidden = hideShift
+        shift.alpha = hideShift ? 0 : 1
+        shift.isUserInteractionEnabled = !hideShift
         shift.accessibilityElementsHidden = hideShift
         shiftKeyButton = shift
         wrap.addArrangedSubview(shift)
@@ -172,7 +176,7 @@ extension KeyboardViewController {
             let title = col < titles.count ? titles[col] : ""
             let button = charKey(title, rowIdx: 2)
             let spare = col >= titles.count
-            button.isHidden = spare
+            button.alpha = spare ? 0 : 1
             button.accessibilityElementsHidden = spare
             button.isUserInteractionEnabled = !spare
             mid.addArrangedSubview(button)

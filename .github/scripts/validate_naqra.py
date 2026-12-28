@@ -220,7 +220,7 @@ def main() -> None:
         require(struct.unpack('>I', caf[40:44])[0] == 1, f'{sample_name} has one frame per packet')
         require(struct.unpack('>Q', caf[56:64])[0] == len(caf) - 64, f'{sample_name} data chunk length matches file bytes')
 
-    require('primaryLanguage = language == .arabic ? "ar" : "en"' in extension, 'internal language switch updates UIKit primaryLanguage')
+    require('primaryLanguage =' not in extension, 'primaryLanguage frozen at ar identity (0.2.27 English-peak bundle)')
     require('lazy var textChecker' not in extension, 'textChecker must be absent after suggestions removal')
     require('UIVisualEffectView(effect: nil)' in extension and 'shadowOpacity = 0' in extension, 'keyboard avoids live blur and key shadows')
     build_ui = (ext_dir / 'UI/KeyboardViewController+BuildUI.swift').read_text(encoding='utf-8')
@@ -295,7 +295,7 @@ def main() -> None:
     bottom_src = (ext_dir / 'UI/KeyboardViewController+Bottom.swift').read_text(encoding='utf-8')
     require('if page == .symbols' not in bottom_src or 'makeDeleteKey' not in bottom_src.split('if page == .symbols')[-1][:80] if 'if page == .symbols' in bottom_src else True, 'symbols does not put delete in bottom')
     require('Delete lives on the last key row' in bottom_src, 'bottom documents delete-on-last-row contract')
-    require('deleteBackward()' in extension and 'spaceSwitchInterval' in extension, 'double-space language drops the prior space')
+    require('isLanguageSwipe' in extension and 'spaceSwitchInterval' not in extension, 'language switch is space swipe only, no double-space')
 
     require('shiftTapped' in extension and 'applyShiftSurface()' in extension, 'shiftTapped uses applyShiftSurface')
     require('emojiPagerHeight()' in extension and 'symbolRowsCount()' in extension, 'unified height helpers present')

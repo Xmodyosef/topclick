@@ -53,11 +53,7 @@ extension KeyboardViewController {
         }
         symbolsModeButton = symbols
         leading.append(symbols)
-        let langTitle = language == .arabic ? "EN" : "ع"
-        let lang = control(langTitle, #selector(languageTapped), font: language == .arabic ? 14 : 16, chrome: .language)
-        lang.accessibilityLabel = "تغيير اللغة"
-        languageKeyButton = lang
-        leading.append(lang)
+        // No language key (owner order 2026-12-27): swipe the space bar.
         if showsNextKeyboard {
             let next = KeyButton(type: .system)
             next.naqraSymbol = "globe"
@@ -70,11 +66,7 @@ extension KeyboardViewController {
         }
         for (idx, button) in leading.enumerated() {
             let isGlobe = showsNextKeyboard && idx == leading.count - 1 && button.image(for: .normal) != nil
-            let isLang = !isGlobe && idx == (leading.count - (showsNextKeyboard ? 2 : 1))
-            let w: CGFloat
-            if isGlobe { w = BottomWidth.globe }
-            else if isLang { w = 44 } // slightly wider EN/ع — fewer mis-taps next to ؟+#
-            else { w = BottomWidth.side }
+            let w: CGFloat = isGlobe ? BottomWidth.globe : BottomWidth.side
             button.widthAnchor.constraint(equalToConstant: w).isActive = true
         }
 
@@ -88,7 +80,8 @@ extension KeyboardViewController {
         emoji.setContentHuggingPriority(.required, for: .horizontal)
         emoji.accessibilityLabel = "لوحة الرموز التعبيرية"
 
-        let space = control("مسافة", #selector(spaceTouchUp), font: 13)
+        let space = control(language == .arabic ? "العربية" : "English", #selector(spaceTouchUp), font: 13)
+        spaceKeyButton = space
         space.addTarget(self, action: #selector(spaceTouchDown(_:event:)), for: .touchDown)
         space.addTarget(self, action: #selector(spaceDrag(_:event:)), for: .touchDragInside)
         space.addTarget(self, action: #selector(spaceDrag(_:event:)), for: .touchDragOutside)
@@ -100,6 +93,7 @@ extension KeyboardViewController {
         minimumSpaceConstraint.priority = UILayoutPriority(750)
         minimumSpaceConstraint.isActive = true
         space.accessibilityLabel = "مسافة"
+        space.accessibilityHint = "اسحب يميناً أو يساراً لتغيير اللغة"
 
         let enter = iconKey("return", #selector(enterTapped))
         enter.widthAnchor.constraint(equalToConstant: BottomWidth.enter).isActive = true

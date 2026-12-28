@@ -24,40 +24,29 @@ struct ThemeGroup: Identifiable {
 
 enum ThemeCatalog {
     static let all: [ThemeSwatch] = {
+        // Owner order 2026-12-27: fewer themes, beautiful and calm.
+        // 48 displayed -> 10 (plus custom in settings). Removed saved ids
+        // fall back safely in ThemeStore.themeID / NaqraPalette.normalize.
         let order = [
-            "auto", "obsidian", "morning", "evening", "light", "dark", "glass",
-            "ocean", "cobalt", "forest", "violet", "orchid", "ember", "hailey", "matrix", "nord",
-            "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10",
-            "m11", "m12", "m13", "m14", "m15", "m16", "m17", "m18", "m19", "m20",
-            "e1", "e2", "e3", "e5", "e8", "e11",
-            "aurora", "lavender", "sunset", "mint", "rose", "mono"
+            "auto", "morning", "m5", "m9", "rose",
+            "obsidian", "ocean", "mint", "lavender", "mono"
         ]
         return order.compactMap { make($0) }
     }()
     static let groups: [ThemeGroup] = [
-        .init(id: "daily", title: "اليومي", themes: selected([
-            "auto", "obsidian", "morning", "evening", "light", "dark", "glass", "nord"
+        .init(id: "calm-light", title: "هادئ فاتح", themes: selected([
+            "auto", "morning", "m5", "m9"
         ])),
-        .init(id: "nature", title: "طبيعة وإحساس", themes: selected([
-            "ocean", "forest", "mint", "aurora", "sunset", "ember", "rose"
-        ])),
-        .init(id: "bold", title: "جريء وواضح", themes: selected([
-            "cobalt", "violet", "orchid", "hailey", "matrix", "lavender", "mono"
-        ])),
-        .init(id: "soft", title: "ناعم مميز", themes: selected([
-            "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10",
-            "m11", "m12", "m13", "m14", "m15", "m16", "m17", "m18", "m19", "m20"
-        ])),
-        .init(id: "night", title: "ليلي كلاسيكي", themes: selected([
-            "e1", "e2", "e3", "e5", "e8", "e11"
+        .init(id: "calm-dark", title: "هادئ ليلي", themes: selected([
+            "rose", "obsidian", "ocean", "mint", "lavender", "mono"
         ]))
     ]
 
     static func swatch(for id: String) -> ThemeSwatch {
         let resolvedID = id == "auto" ? TimeTheme.preferredThemeId() : id
         return all.first(where: { $0.id == resolvedID })
-            ?? all.first(where: { $0.id == "dark" })
-            ?? make("dark")!
+            ?? all.first(where: { $0.id == "obsidian" })
+            ?? make("obsidian")!
     }
 
     private static func make(_ id: String) -> ThemeSwatch? {
@@ -174,17 +163,32 @@ enum ThemeStore {
             "cotton_candy": "m12", "candy_shop": "m12", "cherry": "e5", "cocoa": "e5",
             "neon": "forest", "catppuccin_mocha": "e2", "dracula": "violet"
         ]
-        return legacy[raw] ?? raw
+        let resolved = legacy[raw] ?? raw
+        let kept: Set<String> = ["auto", "morning", "m5", "m9", "rose",
+                                 "obsidian", "ocean", "mint", "lavender", "mono", "custom"]
+        if kept.contains(resolved) { return resolved }
+        // Removed theme saved earlier: nearest calm kept theme, never crash.
+        switch resolved {
+        case "light", "nord", "glass", "m1", "m2", "m3", "m4", "m6", "m13", "m14", "m18": return "morning"
+        case "m7", "m8", "m17", "m20", "forest", "matrix", "aurora": return "mint"
+        case "m10", "cobalt", "dark", "evening", "e1", "e2", "e3", "e4", "e9", "e10", "e15", "e16": return "ocean"
+        case "m11", "violet", "e5", "e13", "e19": return "lavender"
+        case "m12", "m19", "orchid", "hailey", "e6", "e14", "e20", "sunset": return "rose"
+        case "m15", "m16", "ember", "e7", "e8", "e11", "e12", "e17", "e18": return "mono"
+        default: return "auto"
+        }
     }
 
     static func bool(_ key: String) -> Bool? {
+        // Strict like the extension: a Bool stored as text/number is
+        // corrupt, not true; caller default applies instead.
         for group in accessibleGroups {
-            if let defaults = UserDefaults(suiteName: group), defaults.object(forKey: key) != nil {
-                return defaults.bool(forKey: key)
+            if let defaults = UserDefaults(suiteName: group),
+               let flag = PrefValidation.boolValue(defaults.object(forKey: key)) {
+                return flag
             }
         }
-        if UserDefaults.standard.object(forKey: key) != nil { return UserDefaults.standard.bool(forKey: key) }
-        return nil
+        return PrefValidation.boolValue(UserDefaults.standard.object(forKey: key))
     }
 
     static var groupAlive: Bool { !accessibleGroups.isEmpty }

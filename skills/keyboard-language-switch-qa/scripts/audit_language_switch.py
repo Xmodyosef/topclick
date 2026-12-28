@@ -34,7 +34,7 @@ def audit(source_root: Path) -> dict:
             findings.append({"code": code, "severity": severity, "message": message})
 
     toggle = function_body(input_source, "toggleLanguage")
-    language_tap = function_body(input_source, "languageTapped()")
+    space_drag = function_body(input_source, "spaceDrag")
     space_tap = function_body(input_source, "spaceTouchUp()")
     scheduler = function_body(input_source, "scheduleLanguageRebuild()")
     suggestions = function_body(input_source, "suggestions()")
@@ -45,20 +45,20 @@ def audit(source_root: Path) -> dict:
     check(
         "LANG001",
         "high",
-        bool(toggle) and re.search(
-            r'primaryLanguage\s*=\s*language\s*==\s*\.arabic\s*\?\s*"ar"\s*:\s*"en"',
-            toggle) is not None,
-        "The shared language transition must synchronize UIInputViewController.primaryLanguage to ar/en.",
+        bool(toggle) and re.search(r"primaryLanguage\s*=", toggle) is None,
+        "primaryLanguage stays frozen at the ar identity: announcing en inside "
+        "the ar-RTL extension is the prime suspect for the measured +25 MiB "
+        "English-state jump under Full Access (0.2.27).",
     )
     check(
         "LANG002", "high",
-        bool(language_tap) and "toggleLanguage(" in language_tap,
-        "The language key must use the shared transition helper.",
+        bool(space_drag) and "toggleLanguage(" in space_drag and "isLanguageSwipe" in space_drag,
+        "The space-bar swipe must use the shared transition helper.",
     )
     check(
         "LANG003", "high",
-        bool(space_tap) and "toggleLanguage(" in space_tap,
-        "The double-space transition must use the same language transition helper.",
+        bool(space_tap) and "toggleLanguage(" not in space_tap,
+        "Double-space must stay two ordinary spaces, never a language switch.",
     )
     check(
         "LANG004", "medium",
@@ -70,8 +70,11 @@ def audit(source_root: Path) -> dict:
         bool(scheduler)
         and "languageRebuildScheduled" in scheduler
         and "DispatchQueue.main.async" in scheduler
-        and "rebuild()" in scheduler,
-        "The rebuild scheduler should guard duplicate requests and rebuild on the main queue.",
+        and "applyLanguageSurface()" in scheduler
+        and "remountLetterMiddleForLanguage()" in scheduler
+        and "rebuild()" not in scheduler,
+        "Language scheduler must coalesce on main, run surface then remount, "
+        "and must never call full rebuild() (measured +~26 MiB under Full Access).",
     )
     if has_suggestions_fn:
         # Legacy path: suggestions present must reuse one controller-owned checker.
@@ -113,8 +116,8 @@ def audit(source_root: Path) -> dict:
     )
     check(
         "LANG009", "medium",
-        bool(space_tap) and ("deleteBackward" in space_tap or "deleteBackward(" in space_tap),
-        "Double-space language switch should delete the space from the first tap.",
+        bool(space_tap) and "deleteBackward" not in space_tap,
+        "Space tap must never delete text (double-space period/switch removed).",
     )
 
     return {

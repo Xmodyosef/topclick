@@ -148,3 +148,104 @@ final class KeyboardTypographyTests: XCTestCase {
         XCTAssertEqual(font.pointSize, 26)
     }
 }
+
+final class KeyboardInputLogicTests: XCTestCase {
+    func testLanguageToggleSwitchesBothWays() {
+        XCTAssertEqual(KeyboardInputLogic.toggledLanguageCode(from: "ar"), "en")
+        XCTAssertEqual(KeyboardInputLogic.toggledLanguageCode(from: "en"), "ar")
+        // Unknown codes fall back to the Arabic-first default.
+        XCTAssertEqual(KeyboardInputLogic.toggledLanguageCode(from: ""), "ar")
+    }
+
+    func testWordDeleteRemovesLastWordPlusSeparator() {
+        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "hello world"), 6)
+        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "مرحبا بالعالم"), 8)
+        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "line one\nsecond"), 7)
+    }
+
+    func testWordDeleteNeverDropsBelowOneCharacter() {
+        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: ""), 1)
+        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "a"), 2)
+        // Trailing space: split drops it, so the swipe still takes the word.
+        XCTAssertEqual(KeyboardInputLogic.wordDeleteCount(beforeInput: "hello "), 6)
+    }
+
+    func testLanguageSwipeNeedsClearQuickFlick() {
+        XCTAssertTrue(KeyboardInputLogic.isLanguageSwipe(dx: 48, elapsed: 0.35))
+        XCTAssertTrue(KeyboardInputLogic.isLanguageSwipe(dx: -60, elapsed: 0.20))
+        // Short drags are trackpad/typing, slow drags are caret movement.
+        XCTAssertFalse(KeyboardInputLogic.isLanguageSwipe(dx: 47, elapsed: 0.20))
+        XCTAssertFalse(KeyboardInputLogic.isLanguageSwipe(dx: 80, elapsed: 0.36))
+        XCTAssertFalse(KeyboardInputLogic.isLanguageSwipe(dx: 0, elapsed: 0.10))
+    }
+
+    func testSurfaceRetitleValidationIsAllOrNothing() {
+        // Stable grid capacity 11/11/9 fits Arabic 11/11/9 and English 10/9/7.
+        let caps = [11, 11, 9]
+        let arabic = [Array(repeating: "ض", count: 11), Array(repeating: "ش", count: 11), Array(repeating: "ء", count: 9)]
+        let english = [Array(repeating: "q", count: 10), Array(repeating: "a", count: 9), Array(repeating: "z", count: 7)]
+        let digits = Array(repeating: "1", count: 10)
+        XCTAssertTrue(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: caps, rows: arabic, numberRowCapacity: 10, numberRowTitles: digits))
+        XCTAssertTrue(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: caps, rows: english, numberRowCapacity: 10, numberRowTitles: digits))
+        // Any mismatch rejects the whole retitle before mutation.
+        XCTAssertFalse(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: [11, 11], rows: arabic, numberRowCapacity: 10, numberRowTitles: digits))
+        XCTAssertFalse(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: [11, 11, 8], rows: arabic, numberRowCapacity: 10, numberRowTitles: digits))
+        XCTAssertFalse(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: caps, rows: [[], english[1], english[2]], numberRowCapacity: 10, numberRowTitles: digits))
+        XCTAssertFalse(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: caps, rows: english, numberRowCapacity: 9, numberRowTitles: digits))
+        XCTAssertFalse(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: [], rows: [], numberRowCapacity: 0, numberRowTitles: []))
+        // Number row off: empty titles need no capacity.
+        XCTAssertTrue(KeyboardInputLogic.surfaceRetitleIsSafe(
+            rowCapacities: caps, rows: english, numberRowCapacity: 0, numberRowTitles: []))
+    }
+
+    func testTrackpadStepFlipsForArabic() {
+        XCTAssertEqual(KeyboardInputLogic.trackpadStep(delta: 8, isArabic: false), 1)
+        XCTAssertEqual(KeyboardInputLogic.trackpadStep(delta: -8, isArabic: false), -1)
+        XCTAssertEqual(KeyboardInputLogic.trackpadStep(delta: 8, isArabic: true), -1)
+        XCTAssertEqual(KeyboardInputLogic.trackpadStep(delta: -8, isArabic: true), 1)
+    }
+}
+
+final class PrefValidationTests: XCTestCase {
+    func testUnknownThemeIdFallsBackToAuto() {
+        XCTAssertEqual(PrefValidation.sanitizedThemeId("bogus", known: ["auto", "dark"]), "auto")
+        XCTAssertEqual(PrefValidation.sanitizedThemeId("dark", known: ["auto", "dark"]), "dark")
+    }
+
+    func testColorComponentsClampAndRejectMalformed() {
+        XCTAssertEqual(PrefValidation.clampedColorComponents("2,-1,0.5,1"), [1, 0, 0.5, 1])
+        XCTAssertNil(PrefValidation.clampedColorComponents("1,2,3"))
+        XCTAssertNil(PrefValidation.clampedColorComponents("a,b,c,d"))
+        XCTAssertNil(PrefValidation.clampedColorComponents(""))
+    }
+
+    func testOnlyRealBoolCounts() {
+        XCTAssertEqual(PrefValidation.boolValue(true), true)
+        XCTAssertEqual(PrefValidation.boolValue(false), false)
+        XCTAssertNil(PrefValidation.boolValue("yes"))
+        XCTAssertNil(PrefValidation.boolValue("1"))
+        XCTAssertNil(PrefValidation.boolValue(NSNumber(value: 1)))
+        XCTAssertNil(PrefValidation.boolValue(NSNumber(value: 0)))
+        XCTAssertNil(PrefValidation.boolValue(nil))
+    }
+
+    func testNumberRowToggleChangesSurfaceSignature() {
+        let on = PrefValidation.surfaceSignature(theme: "dark|a|b", showNumberRow: true)
+        let off = PrefValidation.surfaceSignature(theme: "dark|a|b", showNumberRow: false)
+        XCTAssertNotEqual(on, off)
+        XCTAssertEqual(on, PrefValidation.surfaceSignature(theme: "dark|a|b", showNumberRow: true))
+    }
+
+    func testFrequentEmojiCapped() {
+        let raw = (0..<100).map { _ in "😀" }.joined(separator: " ")
+        XCTAssertEqual(PrefValidation.sanitizedFrequent(raw).count, 32)
+        XCTAssertEqual(PrefValidation.sanitizedFrequent("😀  🔥"), ["😀", "🔥"])
+    }
+}
