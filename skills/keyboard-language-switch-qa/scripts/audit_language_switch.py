@@ -45,10 +45,10 @@ def audit(source_root: Path) -> dict:
     check(
         "LANG001",
         "high",
-        bool(toggle) and re.search(
-            r'primaryLanguage\s*=\s*language\s*==\s*\.arabic\s*\?\s*"ar"\s*:\s*"en"',
-            toggle) is not None,
-        "The shared language transition must synchronize UIInputViewController.primaryLanguage to ar/en.",
+        bool(toggle) and re.search(r"primaryLanguage\s*=", toggle) is None,
+        "primaryLanguage stays frozen at the ar identity: announcing en inside "
+        "the ar-RTL extension is the prime suspect for the measured +25 MiB "
+        "English-state jump under Full Access (0.2.27).",
     )
     check(
         "LANG002", "high",
