@@ -220,7 +220,7 @@ def main() -> None:
         require(struct.unpack('>I', caf[40:44])[0] == 1, f'{sample_name} has one frame per packet')
         require(struct.unpack('>Q', caf[56:64])[0] == len(caf) - 64, f'{sample_name} data chunk length matches file bytes')
 
-    require('primaryLanguage = language == .arabic ? "ar" : "en"' in extension, 'internal language switch updates UIKit primaryLanguage')
+    require('primaryLanguage =' not in extension, 'primaryLanguage frozen at ar identity (0.2.27 English-peak bundle)')
     require('lazy var textChecker' not in extension, 'textChecker must be absent after suggestions removal')
     require('UIVisualEffectView(effect: nil)' in extension and 'shadowOpacity = 0' in extension, 'keyboard avoids live blur and key shadows')
     build_ui = (ext_dir / 'UI/KeyboardViewController+BuildUI.swift').read_text(encoding='utf-8')

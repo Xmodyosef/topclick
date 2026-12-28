@@ -60,6 +60,7 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
     weak var emojiSkinLongPress: UILongPressGestureRecognizer?
     var suggestionButtons: [UIButton] = []
     var appliedThemeId = ""
+    var appliedThemeExtras = ""
     var noticeLabel: UILabel?
     /// On-keyboard memory report. Overlay only; not part of the key stack height.
     var memoryPanel: UIView?
@@ -141,6 +142,17 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
         }
         return pages
     }
+    /// Special-key + custom overrides only; a theme-id change that leaves
+    /// palette and extras untouched needs no rebuild on appear.
+    var themeExtrasSignature: String {
+        let specials = ["shift", "language", "enter", "delete", "symbols", "period", "emoji"]
+            .map { ThemeIO.string("specialKey.\($0)") ?? "" }
+            .joined(separator: "|")
+        let custom = ["customKey", "customText", "customAccent", "customBlurDark"]
+            .map { ThemeIO.string($0) ?? "" }
+            .joined(separator: "|")
+        return "\(specials)|\(custom)|\(showNumberRow)"
+    }
     var emojiPack: [(icon: String, items: [String])] = []
 
     override func viewDidLoad() {
@@ -162,6 +174,7 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
         // The first build already shows the current theme; without this the
         // first viewWillAppear rebuilt the whole surface a second time.
         appliedThemeId = themeSignature
+        appliedThemeExtras = themeExtrasSignature
     }
 
     deinit {
@@ -199,12 +212,20 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
         let sig = themeSignature
         let next = NaqraPalette.current()
         if sig != appliedThemeId {
+            let extras = themeExtrasSignature
             appliedThemeId = sig
+            // Signature changed but nothing visible did (e.g. auto id flip
+            // to the same palette): skip the rebuild peak on appear.
+            if paletteMatches(next) && extras == appliedThemeExtras {
+                palette = next
+                return
+            }
+            appliedThemeExtras = extras
             palette = next
             let before = LanguageDiagnostics.begin()
             let themeBefore = sig
             rebuild()
-            view.layoutIfNeeded()
+            view.setNeedsLayout()
             let themeNote = themeBefore == themeSignature ? "theme same" : "theme CHANGED"
             LanguageDiagnostics.mark("theme", before: before, note: themeNote)
         }
@@ -253,10 +274,20 @@ final class KeyboardViewController: UIInputViewController, UIScrollViewDelegate,
 
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
+        // Memory survival (0.2.27 bundle, Gboard-style): drop every idle
+        // surface immediately; the visible page is never torn down.
+        hideKeyPreview()
+        keyPreview?.removeFromSuperview()
+        keyPreview = nil
+        hideHoldPopup()
+        hideClipboardPanel()
+        cancelEmojiTransientInteractions()
         KeyboardTypography.clearFontCache()
         TapSoundEngine.shared.clearCache()
         detachTranslationBridge()
         if page != .emoji {
+            emojiPager?.removeFromSuperview()
+            releaseEmojiSurface()
             emojiPack = []
             KeyboardDataLoader.clearEmojiCache()
         }

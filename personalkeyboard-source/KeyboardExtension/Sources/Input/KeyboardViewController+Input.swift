@@ -67,7 +67,10 @@ extension KeyboardViewController {
     func toggleLanguage(returnToLetters: Bool = false) {
         let nextCode = KeyboardInputLogic.toggledLanguageCode(from: language == .arabic ? "ar" : "en")
         language = nextCode == "ar" ? .arabic : .english
-        primaryLanguage = language == .arabic ? "ar" : "en"
+        // Frozen on purpose (0.2.27 bundle): do NOT announce the internal
+        // language to UIKit. The extension identity is ar/RTL; flipping
+        // primaryLanguage to "en" under Full Access is the prime suspect
+        // for the +25 MiB English-only peak (71 vs 45.5 Arabic).
         isShifted = false
         symbolPageIndex = 0
         if returnToLetters && page != .emoji {
